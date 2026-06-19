@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>نوخذة — مستشار البحر الكويتي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  /* light marine palette */
+  --bg-0:#E8F1F2; --bg-1:#F3F8F8; --bg-2:#FFFFFF;
+  --panel:#FFFFFF; --panel-2:#F0F6F6; --panel-3:#E6F0F1;
+  --ink:#0E2A33; --ink-soft:#4A6670; --muted:#5E747C;
+  --aqua-500:#0E7C86; --aqua-400:#0E97A5; --aqua-200:#BDEAEF;
+  --teal-700:#0C5E6B; --teal-600:#0E7C86;
+  --high:#1FA065; --high-soft:rgba(31,160,101,.14);   /* السجي */
+  --low:#D98A1E;  --low-soft:rgba(217,138,30,.15);     /* الثبر */
+  --gold:#C9883A;
+  --good:#1FA065; --warn:#E0902F; --danger:#E0594B;
+  --line:rgba(14,42,51,.09);
+  --line-2:rgba(14,42,51,.06);
+  --shadow:0 14px 34px -18px rgba(12,94,107,.26);
+  --shadow-lg:0 30px 60px -26px rgba(9,63,73,.30);
+  --r-lg:24px; --r-md:18px; --r-sm:13px;
+  --ff-head:"Cairo",sans-serif;
+  --ff-body:"Cairo",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:var(--ff-body);color:var(--ink);
+  background:
+    radial-gradient(900px 540px at 82% -8%, rgba(25,182,196,.16), transparent 60%),
+    radial-gradient(760px 560px at 0% 108%, rgba(224,161,75,.14), transparent 55%),
+    linear-gradient(165deg,#EAF4F4 0%, #F5F0E7 100%);
+  min-height:100%;display:flex;align-items:center;justify-content:center;
+  padding:30px 16px;position:relative;overflow-x:hidden;
+}
+.brandmark{position:fixed;top:26px;inset-inline-start:34px;z-index:5;display:flex;align-items:center;gap:11px;color:var(--teal-700)}
+.brandmark .logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(140deg,var(--teal-600),var(--aqua-500));display:grid;place-items:center;box-shadow:0 10px 26px -10px rgba(25,182,196,.6)}
+.brandmark .logo svg{width:23px;height:23px}
+.brandmark b{font-family:var(--ff-head);font-size:20px;letter-spacing:.5px;color:var(--teal-700)}
+.brandmark span{display:block;font-size:11px;color:var(--ink-soft);margin-top:1px}
+@media (max-width:780px){.brandmark{display:none}}
+
+/* ===== device ===== */
+.device{position:relative;width:392px;height:846px;flex:0 0 auto;background:#02121a;border-radius:54px;padding:13px;box-shadow:var(--shadow-lg),inset 0 0 0 2px rgba(255,255,255,.05)}
+.device::after{content:"";position:absolute;inset:0;border-radius:54px;box-shadow:inset 0 0 0 7px #02090d;pointer-events:none}
+.screen-frame{position:relative;width:100%;height:100%;border-radius:42px;overflow:hidden;background:var(--bg-1);display:flex;flex-direction:column}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:140px;height:28px;background:#02121a;border-radius:0 0 18px 18px;z-index:60}
+.statusbar{position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13px;font-weight:600;color:var(--ink);z-index:55;pointer-events:none}
+.statusbar .right{display:flex;align-items:center;gap:6px}
+.statusbar svg{width:17px;height:17px}
+
+/* ===== scroll ===== */
+.screen-wrap{position:relative;flex:1;overflow:hidden}
+.screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:50px 16px 100px;scrollbar-width:none;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .4s ease,transform .4s ease,visibility .4s}
+.screen::-webkit-scrollbar{display:none}
+.screen.active{opacity:1;visibility:visible;transform:none;z-index:2}
+
+/* ===== header ===== */
+.app-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.loc{display:flex;align-items:center;gap:10px}
+.loc .pin{width:42px;height:42px;border-radius:13px;background:var(--panel-2);border:1px solid var(--line);display:grid;place-items:center;color:var(--aqua-400)}
+.loc .pin svg{width:20px;height:20px}
+.loc h1{font-family:var(--ff-head);font-size:19px;color:var(--ink);line-height:1.1;display:flex;align-items:center;gap:6px}
+.loc h1 .chev{color:var(--muted);display:flex}
+.loc p{font-size:11.5px;color:var(--ink-soft);margin-top:3px}
+.head-actions{display:flex;gap:9px}
+.hbtn{width:42px;height:42px;border-radius:13px;background:var(--panel-2);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-soft);position:relative;cursor:pointer;transition:.2s}
+.hbtn svg{width:19px;height:19px}
+.hbtn:active{transform:scale(.92)}
+.hbtn.on{color:var(--gold);border-color:rgba(230,178,94,.4);background:rgba(230,178,94,.1)}
+.hbtn .dot{position:absolute;top:10px;inset-inline-end:11px;width:8px;height:8px;background:var(--danger);border-radius:50%;border:2px solid var(--panel-2)}
+
+/* ===== generic card / titles ===== */
+.card{background:var(--panel);border-radius:var(--r-lg);box-shadow:var(--shadow);border:1px solid var(--line);overflow:hidden}
+.sec-title{display:flex;align-items:center;justify-content:space-between;margin:22px 4px 11px}
+.sec-title h2{font-family:var(--ff-head);font-size:15.5px;color:var(--ink);display:flex;align-items:center;gap:8px}
+.sec-title h2 svg{width:18px;height:18px;color:var(--aqua-400)}
+.sec-title .meta{font-size:11px;color:var(--muted)}
+
+/* ===== top mini cards (2x2) ===== */
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.mini{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 11px;display:flex;flex-direction:column;gap:2px;min-height:48px;position:relative;box-shadow:var(--shadow)}
+.mini .lbl{font-size:9.5px;color:var(--ink-soft);display:flex;align-items:center;gap:5px}
+.mini .lbl svg{width:12px;height:12px;opacity:.85}
+.mini .val{font-family:var(--ff-head);font-size:15px;color:var(--ink);margin-top:auto;line-height:1.15}
+.mini .sub{font-size:9px;color:var(--muted);line-height:1.4}
+.mini.advisor{background:linear-gradient(150deg,var(--teal-600),var(--aqua-500));border:none;cursor:pointer;transition:.2s}
+.mini.advisor:active{transform:scale(.97)}
+.mini.advisor .lbl,.mini.advisor .sub{color:rgba(255,255,255,.9)}
+.mini.advisor .val{color:#fff;font-size:14.5px;font-family:var(--ff-body);font-weight:600;line-height:1.4}
+.mini.advisor .more{align-self:flex-start;margin-top:7px;background:rgba(255,255,255,.2);color:#fff;font-size:11px;font-weight:600;padding:5px 11px;border-radius:20px;display:flex;align-items:center;gap:4px}
+.mini .pill{align-self:flex-start;font-size:9px;font-weight:600;padding:2px 8px;border-radius:20px;margin-top:auto}
+.pill.haml{background:var(--high-soft);color:var(--high)}
+.pill.fasad{background:rgba(63,208,220,.14);color:var(--aqua-400)}
+
+/* ===== hero (sea status) ===== */
+.hero{position:relative;background:linear-gradient(150deg,#0C5E6B 0%, #119FAD 60%, #18B4C2 100%);color:#fff;border-radius:var(--r-lg);padding:18px 18px 0;overflow:hidden;box-shadow:var(--shadow);cursor:pointer}
+.hero:active{transform:scale(.992)}
+.hero .glow{position:absolute;top:-40px;inset-inline-start:-30px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 70%);pointer-events:none}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;position:relative;z-index:3}
+.hero .badge{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.16);padding:6px 12px;border-radius:30px;font-size:11px;font-weight:600;margin-bottom:12px;border:1px solid rgba(255,255,255,.2)}
+.hero .badge .live{width:7px;height:7px;border-radius:50%;background:#9DF7C6;animation:pulse 2s infinite}
+.hero .verdict h3{font-family:var(--ff-head);font-size:25px;font-weight:700;line-height:1.15}
+.hero .verdict .sub{font-size:12.5px;opacity:.93;margin-top:7px;max-width:210px;line-height:1.6}
+.hero-more{display:inline-flex;align-items:center;gap:6px;margin-top:12px;background:rgba(255,255,255,.2);padding:7px 13px;border-radius:20px;font-size:11.5px;font-weight:600}
+.hero-more svg{width:13px;height:13px}
+.gauge{position:relative;width:108px;height:108px;flex:0 0 auto}
+.gauge svg{display:block}
+.gauge .gnum{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gauge .gnum b{font-family:var(--ff-head);font-size:30px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.gauge .gnum small{font-size:9.5px;opacity:.9;margin-top:3px}
+.hero-waves{position:relative;margin:18px -18px 0;height:42px;overflow:hidden}
+.hero-waves svg{position:absolute;bottom:-2px;left:0;width:200%;height:100%}
+.wave1{animation:drift 9s linear infinite;opacity:.45}
+.wave2{animation:drift 6s linear infinite reverse;opacity:.85}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(157,247,198,.6)}70%{box-shadow:0 0 0 8px rgba(157,247,198,0)}100%{box-shadow:0 0 0 0 rgba(157,247,198,0)}}
+
+/* ===== chart cards (tide + wind) ===== */
+.chart-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);overflow:hidden}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;padding:15px 16px 4px}
+.chart-head .now b{font-family:var(--ff-head);font-size:22px;color:var(--teal-700)}
+.chart-head .now span{font-size:11px;color:var(--ink-soft);display:block;margin-top:2px}
+.tide-state{display:inline-flex;align-items:center;gap:6px;background:rgba(52,211,153,.12);color:var(--high);font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:20px;white-space:nowrap}
+.tide-state.down{background:var(--low-soft);color:var(--low)}
+.now-l{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.tc-reset{font-size:10.5px;color:var(--teal-700);background:var(--panel-2);border:1px solid var(--line);padding:4px 11px;border-radius:18px;cursor:pointer}
+.tide-hint{text-align:center;font-size:10.5px;color:var(--muted);padding:8px 12px 12px}
+.chart-legend{display:flex;gap:14px;padding:2px 16px 4px}
+.lg{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-soft)}
+.lg i{width:9px;height:9px;border-radius:50%}
+.tide-svg-wrap{padding:2px 6px 10px}
+.tide-svg-wrap svg{width:100%;display:block;overflow:visible;touch-action:pan-y;cursor:ew-resize}
+.chart-foot{display:flex;border-top:1px solid var(--line-2)}
+.chart-foot div{flex:1;padding:11px 8px;text-align:center}
+.chart-foot div+div{border-inline-start:1px solid var(--line-2)}
+.chart-foot small{font-size:10.5px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:5px}
+.chart-foot b{font-family:var(--ff-head);font-size:14px;color:var(--ink);display:block;margin-top:3px}
+.chart-foot b em{font-style:normal;color:var(--muted);font-size:10.5px;font-family:var(--ff-body)}
+
+.wind-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:14px 12px 12px}
+.wind-legend{display:flex;gap:6px;margin:0 4px 11px}
+.wleg{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:9.5px;color:var(--ink-soft);font-weight:600}
+.wleg i{display:block;width:100%;height:6px;border-radius:3px}
+.wleg em{font-style:normal;font-size:8.5px;color:var(--muted);font-weight:400}
+.wind-scroll{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+.wind-scroll::-webkit-scrollbar{display:none}
+.wcol{flex:0 0 60px;background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:9px 5px 7px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+.wcol.now-col{border-color:rgba(63,208,220,.5);background:var(--panel-3)}
+.wcol .wt{font-size:11px;color:var(--ink-soft);font-weight:600}
+.wcol .warr{width:26px;height:26px;color:var(--aqua-400)}
+.wcol .warr svg{width:100%;height:100%;display:block}
+.wcol .wd{font-size:9px;color:var(--ink-soft);line-height:1.25;min-height:22px;display:flex;align-items:center;text-align:center}
+.wcol .ws{font-family:var(--ff-head);font-size:15px;color:var(--ink)}
+.wcol .ws small{font-size:8.5px;color:var(--muted);font-weight:400;font-family:var(--ff-body)}
+.wcol .wg{font-size:9px;color:var(--gold)}
+.wcol .wbar{width:100%;height:5px;border-radius:3px;margin-top:3px}
+
+/* ===== confidence strip ===== */
+.conf-strip{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;margin-top:14px}
+.conf-ring{width:46px;height:46px;flex:0 0 auto;position:relative}
+.conf-ring b{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--ff-body);font-weight:700;font-size:12.5px;color:var(--teal-700)}
+.conf-tx{flex:1}
+.conf-tx b{font-size:12.5px;color:var(--ink);display:block}
+.conf-tx span{font-size:10.5px;color:var(--muted);line-height:1.5;display:block;margin-top:2px}
+
+/* ===== note ===== */
+.note{display:flex;gap:10px;align-items:flex-start;background:rgba(230,178,94,.08);border:1px solid rgba(230,178,94,.2);border-radius:var(--r-md);padding:12px 13px;margin-top:14px}
+.note svg{width:18px;height:18px;color:var(--gold);flex:0 0 auto;margin-top:1px}
+.note p{font-size:11.5px;color:var(--ink-soft);line-height:1.6}
+
+/* ===== sea tab tiles ===== */
+.data-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dtile{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:13px;box-shadow:var(--shadow)}
+.dtile .dl{font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.dtile .dl svg{width:14px;height:14px;color:var(--aqua-400)}
+.dtile .dv{font-family:var(--ff-head);font-size:18px;color:var(--ink);margin-top:7px}
+.dtile .dv small{font-size:11px;color:var(--ink-soft);font-family:var(--ff-body);font-weight:400}
+.dtile .dx{font-size:10px;color:var(--muted);margin-top:3px}
+.dtile.wide{grid-column:1 / -1}
+
+/* ===== days list ===== */
+.dayc{display:flex;gap:13px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:12px;box-shadow:var(--shadow);margin-bottom:11px;cursor:pointer;transition:.18s}
+.dayc:active{transform:scale(.985);background:var(--panel-2)}
+.dayc .dd{flex:0 0 50px;text-align:center;background:var(--panel-2);border:1px solid var(--line);border-radius:13px;padding:9px 0}
+.dayc .dd b{display:block;font-family:var(--ff-head);font-size:19px;color:var(--teal-700);line-height:1}
+.dayc .dd span{font-size:9.5px;color:var(--ink-soft);margin-top:2px;display:block}
+.dayc .db{flex:1;min-width:0}
+.dayc .db .top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.chip{font-size:10px;font-weight:600;padding:3px 8px;border-radius:8px;white-space:nowrap}
+.chip.haml{background:var(--high-soft);color:var(--high)}
+.chip.fasad{background:rgba(63,208,220,.14);color:var(--aqua-400)}
+.chip.jarra{background:rgba(255,255,255,.07);color:var(--ink-soft)}
+.dayc .db .row{display:flex;gap:12px;margin-top:8px;flex-wrap:wrap}
+.dayc .db .row span{font-size:10.5px;color:var(--ink-soft);display:flex;align-items:center;gap:4px}
+.dayc .db .row svg{width:13px;height:13px;color:var(--muted)}
+.dayc .chev{color:var(--muted);flex:0 0 auto}
+.dayc .chev svg{width:18px;height:18px}
+
+/* ===== compare ===== */
+.cmp-table{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;box-shadow:var(--shadow)}
+.cmp-row{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:6px;padding:12px 12px;border-bottom:1px solid var(--line-2);align-items:center}
+.cmp-row:last-child{border-bottom:none}
+.cmp-row.hd{background:var(--panel-2)}
+.cmp-row.hd span{font-size:10px;color:var(--muted);font-weight:600;text-align:center}
+.cmp-row .loc-n{font-family:var(--ff-head);font-size:14px;color:var(--ink);display:flex;align-items:center;gap:6px}
+.cmp-row .loc-n .fitdot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+.cmp-row .cv{text-align:center}
+.cmp-row .cv b{font-family:var(--ff-head);font-size:13.5px;color:var(--ink);display:block}
+.cmp-row .cv span{font-size:9.5px;color:var(--muted)}
+.cmp-fit{display:flex;align-items:center;gap:8px;padding:11px 13px;font-size:11px;color:var(--ink-soft);border-top:1px solid var(--line-2)}
+.cmp-fit .fitdot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+
+/* ===== learn ===== */
+.learn-c{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);margin-bottom:10px;overflow:hidden;box-shadow:var(--shadow)}
+.learn-c summary{list-style:none;cursor:pointer;padding:15px 15px;display:flex;align-items:center;gap:11px}
+.learn-c summary::-webkit-details-marker{display:none}
+.learn-c .lic{width:38px;height:38px;border-radius:11px;background:var(--panel-2);display:grid;place-items:center;color:var(--aqua-400);flex:0 0 auto}
+.learn-c .lic svg{width:19px;height:19px}
+.learn-c .lt{flex:1}
+.learn-c .lt b{font-family:var(--ff-head);font-size:14.5px;color:var(--ink);display:block}
+.learn-c .lt span{font-size:10.5px;color:var(--muted)}
+.learn-c .larr{color:var(--muted);transition:.25s}
+.learn-c[open] .larr{transform:rotate(-180deg)}
+.learn-c .lbody{padding:0 16px 16px;font-size:12.5px;color:var(--ink-soft);line-height:1.75}
+.learn-c .lbody b{color:var(--teal-700)}
+
+/* ===== overlays ===== */
+.backdrop{position:absolute;inset:0;background:rgba(2,10,14,.6);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:.3s;z-index:70}
+.backdrop.show{opacity:1;visibility:visible}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg-2);border-radius:26px 26px 0 0;border-top:1px solid var(--line);padding:8px 18px 22px;z-index:75;transform:translateY(100%);transition:transform .38s cubic-bezier(.22,1,.36,1);max-height:84%;overflow-y:auto;scrollbar-width:none}
+.sheet::-webkit-scrollbar{display:none}
+.sheet.show{transform:none}
+.sheet .grab{width:42px;height:5px;border-radius:3px;background:rgba(14,42,51,.16);margin:6px auto 14px}
+.sheet h3{font-family:var(--ff-head);font-size:18px;color:var(--ink);display:flex;align-items:center;gap:9px;margin-bottom:4px}
+.sheet h3 .ai{width:34px;height:34px;border-radius:11px;background:linear-gradient(140deg,var(--teal-600),var(--aqua-500));display:grid;place-items:center;color:#fff}
+.sheet h3 .ai svg{width:18px;height:18px}
+.adv-lead{font-size:13px;color:var(--ink);line-height:1.85;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:14px;margin:12px 0}
+.adv-row{display:flex;gap:11px;align-items:flex-start;padding:11px 2px;border-bottom:1px solid var(--line-2)}
+.adv-row:last-child{border-bottom:none}
+.adv-row .ic{width:34px;height:34px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center}
+.adv-row .ic svg{width:18px;height:18px}
+.adv-row .tx b{font-size:12.5px;color:var(--ink);display:block;margin-bottom:2px}
+.adv-row .tx span{font-size:11.5px;color:var(--ink-soft);line-height:1.6}
+
+.detail{position:absolute;inset:0;background:var(--bg-1);z-index:80;transform:translateX(-100%);transition:transform .35s cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column}
+.detail.show{transform:none}
+.detail-head{display:flex;align-items:center;gap:12px;padding:50px 16px 12px;border-bottom:1px solid var(--line-2);background:var(--bg-1)}
+.detail-head .back{width:40px;height:40px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);cursor:pointer}
+.detail-head .back svg{width:20px;height:20px}
+.detail-head h2{font-family:var(--ff-head);font-size:18px;color:var(--ink)}
+.detail-head p{font-size:11px;color:var(--muted);margin-top:2px}
+.detail-body{flex:1;overflow-y:auto;padding:14px 16px 30px;scrollbar-width:none}
+.detail-body::-webkit-scrollbar{display:none}
+
+/* ===== tab bar ===== */
+.tabbar{position:absolute;left:12px;right:12px;bottom:12px;height:64px;background:rgba(255,255,255,.88);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:22px;display:flex;align-items:center;justify-content:space-around;box-shadow:0 -6px 26px -14px rgba(9,63,73,.22),var(--shadow);z-index:40}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);cursor:pointer;font-size:10px;font-weight:600;transition:.28s cubic-bezier(.22,1,.36,1);position:relative;padding:7px 4px 5px;border-radius:17px}
+.tab svg{width:22px;height:22px;transition:.28s}
+.tab.on{color:#fff;font-size:10.5px;background:linear-gradient(150deg,#0C5E6B,#15A2B0);transform:translateY(-9px) scale(1.12);box-shadow:0 11px 22px -7px rgba(12,94,107,.6)}
+.tab.on svg{width:25px;height:25px}
+
+/* helpers */
+.rise{opacity:0;transform:translateY(15px);animation:rise .55s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+.boat-bob{animation:bob 3s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1}
+.chart-head .now b,.mini .val,.dtile .dv,.dayc .dd b,.wcol .ws,.cmp-row .cv b,.conf-ring b{font-variant-numeric:tabular-nums}
+.pagelead h1{font-family:var(--ff-head);font-size:22px;color:var(--ink)}
+.pagelead p{font-size:12px;color:var(--ink-soft);margin-top:3px;line-height:1.55}
+/* Cairo: keep titles bold for clear hierarchy */
+.brandmark b,.loc h1,.sec-title h2,.pagelead h1,.mini .val,.chart-head .now b,.dtile .dv,
+.dayc .dd b,.wcol .ws,.cmp-row .loc-n,.cmp-row .cv b,.learn-c .lt b,.sheet h3,.detail-head h2,
+.tide-state,.chip,.pill,.conf-tx b{font-weight:700}
+body{font-weight:400;letter-spacing:0}
+
+/* ===== week slider (sea) ===== */
+.week-slider{display:flex;gap:9px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+.week-slider::-webkit-scrollbar{display:none}
+.wk{flex:0 0 102px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:11px 10px;box-shadow:var(--shadow);cursor:pointer;text-align:center;transition:.18s}
+.wk:active{transform:scale(.97)}
+.wk.today{background:linear-gradient(150deg,#0C5E6B,#15A2B0);border:none;color:#fff}
+.wk .wk-d{font-size:10.5px;color:var(--ink-soft);font-weight:600}
+.wk.today .wk-d{color:rgba(255,255,255,.85)}
+.wk .wk-n{font-family:var(--ff-head);font-size:21px;font-weight:700;line-height:1.1;margin:1px 0 8px;color:var(--ink)}
+.wk.today .wk-n{color:#fff}
+.wk .wk-t{font-size:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+.wk .wk-t .lab{color:var(--ink-soft)}
+.wk.today .wk-t .lab{color:rgba(255,255,255,.8)}
+.wk .wk-t .sj{color:var(--high);font-weight:700}
+.wk .wk-t .th{color:var(--low);font-weight:700}
+.wk.today .wk-t .sj,.wk.today .wk-t .th{color:#fff}
+
+/* ===== advisor chat ===== */
+#advisor.screen{display:flex;flex-direction:column;overflow:hidden;padding:50px 16px 84px}
+#advisor .pagelead{flex:0 0 auto}
+.chat{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding:8px 2px;scrollbar-width:none}
+.chat::-webkit-scrollbar{display:none}
+.msg{max-width:84%;padding:10px 13px;border-radius:16px;font-size:13px;line-height:1.65}
+.msg.bot{align-self:flex-end;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:5px;box-shadow:var(--shadow);color:var(--ink)}
+.msg.me{align-self:flex-start;background:linear-gradient(150deg,#0C5E6B,#15A2B0);color:#fff;border-bottom-right-radius:5px}
+.chat-sugg{display:flex;gap:7px;overflow-x:auto;padding:6px 2px 8px;scrollbar-width:none;flex:0 0 auto}
+.chat-sugg::-webkit-scrollbar{display:none}
+.sugg{flex:0 0 auto;background:var(--panel-2);border:1px solid var(--line);color:var(--teal-700);font-size:11.5px;font-weight:600;padding:7px 12px;border-radius:18px;white-space:nowrap;cursor:pointer}
+.chat-input{display:flex;gap:8px;align-items:center;padding-top:8px;border-top:1px solid var(--line-2);flex:0 0 auto}
+.chat-input input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-family:var(--ff-body);font-size:13px;color:var(--ink);outline:none}
+.chat-input button{width:44px;height:44px;border-radius:14px;background:linear-gradient(150deg,#0C5E6B,#15A2B0);border:none;color:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.chat-input button svg{width:20px;height:20px}
+
+/* ===== store ===== */
+.store-head{display:flex;justify-content:space-between;align-items:flex-start}
+.cartbtn{position:relative;width:44px;height:44px;border-radius:14px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;color:var(--teal-700);box-shadow:var(--shadow);cursor:pointer;flex:0 0 auto}
+.cartbtn svg{width:21px;height:21px}
+.cbadge{position:absolute;top:-6px;inset-inline-start:-6px;min-width:20px;height:20px;padding:0 5px;background:var(--gold);color:#fff;font-size:11px;font-weight:700;border-radius:11px;display:grid;place-items:center;border:2px solid var(--bg-1)}
+.cats{display:flex;gap:8px;margin:14px 0}
+.cat{flex:1;padding:10px 6px;border-radius:13px;background:var(--panel);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--ink-soft);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;transition:.2s}
+.cat svg{width:21px;height:21px}
+.cat.on{background:linear-gradient(150deg,#0C5E6B,#15A2B0);color:#fff;border-color:transparent}
+.prod-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.prod{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.prod .thumb{height:104px;position:relative;background:var(--panel-2);overflow:hidden}
+.prod .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.prod .tag{position:absolute;top:8px;inset-inline-start:8px;background:rgba(255,255,255,.92);color:var(--teal-700);font-size:9.5px;font-weight:700;padding:3px 8px;border-radius:20px}
+.prod .pbody{padding:10px 11px 11px;display:flex;flex-direction:column;flex:1}
+.prod .pn{font-size:12.5px;font-weight:600;line-height:1.4;color:var(--ink)}
+.prod .pm{font-size:10.5px;color:var(--muted);margin-top:2px}
+.prod .pr{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:9px}
+.prod .price{font-family:var(--ff-head);font-size:15px;font-weight:700;color:var(--teal-700);font-variant-numeric:tabular-nums}
+.prod .price em{font-style:normal;font-size:9.5px;color:var(--muted);font-weight:400}
+.addb{width:36px;height:36px;border-radius:11px;background:var(--gold);color:#fff;border:none;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px -4px rgba(201,136,58,.6)}
+.addb:active{transform:scale(.86)}
+.addb svg{width:17px;height:17px}
+
+/* ===== profile ===== */
+.prof-card{position:relative;background:linear-gradient(150deg,#0C5E6B,#15A2B0);border-radius:var(--r-lg);padding:22px 18px;color:#fff;box-shadow:var(--shadow);overflow:hidden}
+.prof-glow{position:absolute;top:-30px;inset-inline-end:-20px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.2),transparent 70%)}
+.prof-top{display:flex;align-items:center;gap:14px;position:relative;z-index:2}
+.avatar{width:62px;height:62px;border-radius:19px;background:linear-gradient(140deg,var(--gold),#A86E2C);display:grid;place-items:center;font-family:var(--ff-head);font-size:24px;font-weight:700;border:2px solid rgba(255,255,255,.25)}
+.prof-top h2{font-family:var(--ff-head);font-size:20px;font-weight:700}
+.prof-top .role{font-size:11.5px;opacity:.85;margin-top:3px}
+.prof-boat{display:flex;gap:9px;margin-top:16px;position:relative;z-index:2}
+.pb2{flex:1;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.16);border-radius:13px;padding:9px;text-align:center}
+.pb2 span{font-size:9.5px;opacity:.8;display:block;margin-bottom:3px}
+.pb2 b{font-size:12.5px;font-family:var(--ff-head)}
+.spots{display:flex;gap:8px;flex-wrap:wrap}
+.spot{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:8px 13px;font-size:12px;font-weight:600;color:var(--teal-700);box-shadow:var(--shadow);display:flex;align-items:center;gap:6px}
+.spot svg{width:13px;height:13px;color:var(--gold)}
+.menu{background:var(--panel);border-radius:var(--r-md);box-shadow:var(--shadow);border:1px solid var(--line);overflow:hidden}
+.mitem{display:flex;align-items:center;gap:12px;padding:14px 15px;border-bottom:1px solid var(--line-2);cursor:pointer}
+.mitem:last-child{border-bottom:none}
+.mitem .mic{width:37px;height:37px;border-radius:11px;background:var(--panel-2);display:grid;place-items:center;color:var(--aqua-400);flex:0 0 auto}
+.mitem .mic svg{width:18px;height:18px}
+.mitem .mtx{flex:1}
+.mitem .mtx b{display:block;font-size:13.5px;font-weight:600;margin-bottom:1px}
+.mitem .mtx span{font-size:10.5px;color:var(--muted)}
+.mitem .chev{color:var(--muted);display:flex}
+.mitem .chev svg{width:17px;height:17px}
+
+/* ===== maps ===== */
+.map-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);overflow:hidden}
+#leafmap{height:300px;width:100%;background:#DBEFF1;z-index:1}
+.leaflet-container{font-family:var(--ff-body)}
+.leaflet-tooltip.mtip{background:rgba(14,42,51,.9);color:#fff;border:none;border-radius:8px;font-size:11px;font-weight:600;font-family:var(--ff-body);padding:3px 8px;box-shadow:none}
+.leaflet-tooltip.mtip.home{background:#C9883A}
+.leaflet-tooltip.mtip::before{display:none}
+.map-legend{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;padding:11px;border-top:1px solid var(--line-2);font-size:11px;color:var(--ink-soft);background:var(--panel)}
+.map-legend span{display:flex;align-items:center;gap:6px}
+.map-legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.spot-card{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:12px;box-shadow:var(--shadow);margin-top:10px;cursor:pointer;transition:.2s}
+.spot-card.sel{border-color:var(--aqua-400);box-shadow:0 0 0 2px var(--aqua-200),var(--shadow)}
+.spot-card .sc-ic{flex:0 0 40px;height:40px;border-radius:12px;background:var(--panel-2);display:grid;place-items:center;color:var(--teal-700);font-family:var(--ff-head);font-weight:700;font-size:16px}
+.spot-card .sc-b{flex:1;min-width:0}
+.spot-card .sc-b h4{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:7px}
+.spot-card .sc-tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px}
+.spot-card .sc-tags span{font-size:10.5px;color:var(--ink-soft);background:var(--panel-2);padding:3px 9px;border-radius:20px}
+.spot-card .sc-best{font-size:10.5px;color:var(--teal-700);margin-top:6px;font-weight:600}
+.spot-card .sc-dist{font-size:10.5px;font-weight:700;color:#8a5a1e;background:var(--low-soft);padding:5px 10px;border-radius:20px;white-space:nowrap}
+.mk-pulse{transform-box:fill-box;transform-origin:center;animation:mkpulse 2.6s ease-out infinite}
+@keyframes mkpulse{0%{opacity:.4;transform:scale(.7)}70%{opacity:0;transform:scale(2.6)}100%{opacity:0}}
+.spot-marker{cursor:pointer}
+.spot-marker .mk-ring{opacity:0;transition:opacity .2s}
+.spot-marker.on .mk-ring{opacity:1}
+.spot-marker text{font-family:var(--ff-body);font-size:9px;font-weight:600;fill:var(--ink)}
+</style>
+</head>
+<body>
+
+<div class="brandmark">
+  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v15"/><path d="M12 7l6 2"/><path d="M12 7L6 9"/><circle cx="12" cy="19" r="2.5"/><path d="M5 14c1.5 2 3.5 3 7 3s5.5-1 7-3"/></svg></div>
+  <div><b>نوخذة</b><span>مستشار البحر الكويتي</span></div>
+</div>
+
+<div class="device">
+ <div class="screen-frame">
+  <div class="notch"></div>
+  <div class="statusbar">
+    <span class="num">6:30</span>
+    <div class="right">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 17h2v3H2zM6 13h2v7H6zM10 9h2v11h-2zM14 5h2v15h-2zM18 2h2v18h-2z"/></svg>
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 6c3.5 0 6.6 1.4 8.8 3.6l-1.4 1.4C17.6 8.6 15 7.5 12 7.5S6.4 8.6 4.6 11L3.2 9.6C5.4 7.4 8.5 6 12 6zm0 4c2 0 3.8.8 5.1 2.1l-1.5 1.5C14.8 12.7 13.5 12 12 12s-2.8.7-3.6 1.6l-1.5-1.5C8.2 10.8 10 10 12 10zm0 4c.9 0 1.6.4 2.1.9L12 18l-2.1-3.1c.5-.5 1.2-.9 2.1-.9z"/></svg>
+      <svg viewBox="0 0 26 14" fill="none"><rect x="1" y="1" width="21" height="12" rx="3" stroke="currentColor" stroke-width="1.4"/><rect x="3" y="3" width="15" height="8" rx="1.5" fill="currentColor"/><rect x="23.5" y="4.5" width="2" height="5" rx="1" fill="currentColor"/></svg>
+    </div>
+  </div>
+
+  <div class="screen-wrap">
+
+   <!-- ===================== اليوم ===================== -->
+   <section id="today" class="screen active">
+     <div class="app-head rise" style="animation-delay:.04s">
+       <div class="loc">
+         <div class="pin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0116 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+         <div>
+           <h1>كبر <span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></h1>
+           <p>الجمعة 19 يونيو · الشروق 4:51 ص</p>
+         </div>
+       </div>
+       <div class="head-actions">
+         <div class="hbtn"><span class="dot"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg></div>
+         <div class="hbtn" id="profBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></div>
+       </div>
+     </div>
+
+     <!-- HERO: sea status (tap to open advisor) -->
+     <div class="hero rise" id="advisorCard" style="animation-delay:.1s">
+       <div class="glow"></div>
+       <div class="hero-top">
+         <div class="verdict">
+           <div class="badge"><span class="live"></span> المستشار · حالة البحر الآن</div>
+           <h3 id="heroVerdict">مناسب للنزول الصبح</h3>
+           <p class="sub" id="heroSub">البحر هادئ والرؤية صافية — فرصة زينة للحدّاق. الهبّات تزيد بعد الظهر.</p>
+           <div class="hero-more">تفاصيل المستشار <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></div>
+         </div>
+         <div class="gauge">
+           <svg width="108" height="108" viewBox="0 0 108 108">
+             <circle cx="54" cy="54" r="46" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="9"/>
+             <circle id="gaugeArc" cx="54" cy="54" r="46" fill="none" stroke="#9DF7C6" stroke-width="9" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289" transform="rotate(-90 54 54)"/>
+           </svg>
+           <div class="gnum"><b id="gaugeNum">0</b><small>نقطة الأمان</small></div>
+         </div>
+       </div>
+       <div class="hero-waves">
+         <svg class="wave1" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 30 Q150 5 300 30 T600 30 T900 30 T1200 30 V60 H0 Z" fill="rgba(255,255,255,.5)"/></svg>
+         <svg class="wave2" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 35 Q150 12 300 35 T600 35 T900 35 T1200 35 V60 H0 Z" fill="rgba(255,255,255,.9)"/></svg>
+       </div>
+     </div>
+
+     <!-- kuwaiti mini info -->
+     <div class="mini-grid rise" style="animation-delay:.18s">
+       <div class="mini">
+         <div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="var(--aqua-400)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a6 6 0 000 12 6 6 0 010-12z"/></svg> حالة الماي</div>
+         <span class="pill haml" id="miniMoon">حمل</span>
+         <div class="sub" id="miniMoonSub">حركة ماي أنشط</div>
+       </div>
+       <div class="mini">
+         <div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="var(--aqua-400)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7c3 0 3 3 6 3s3-3 6-3 3 3 6 3"/><path d="M3 14c3 0 3 3 6 3s3-3 6-3 3 3 6 3"/></svg> جرة المايه</div>
+         <div class="val" id="miniJarra">قوية</div>
+         <div class="sub" id="miniJarraSub">فرق المدّ ≈ 9.3 قدم</div>
+       </div>
+     </div>
+
+     <!-- tide -->
+     <div class="sec-title rise" style="animation-delay:.18s"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6c2 0 2 2 4 2s2-2 4-2 2 2 4 2 2-2 4-2 2 2 4 2"/><path d="M2 12c2 0 2 2 4 2s2-2 4-2 2 2 4 2 2-2 4-2 2 2 4 2"/><path d="M2 18c2 0 2 2 4 2s2-2 4-2 2 2 4 2 2-2 4-2 2 2 4 2"/></svg> حركة المد والجزر اليوم</h2><span class="meta" id="tideUpd">آخر تحديث 6:00 ص</span></div>
+     <div class="chart-card rise" style="animation-delay:.22s">
+       <div class="chart-head">
+         <div class="now"><b class="num" id="tideLevel">2.4 قدم</b><span id="tideTimeLabel">منسوب الماء الآن</span></div>
+         <div class="now-l">
+           <div class="tide-state" id="tideState"><span>↑</span> الماء طالع نحو السجي</div>
+           <div class="tc-reset" id="tideReset" hidden>↺ العودة للآن</div>
+         </div>
+       </div>
+       <div class="tide-svg-wrap"><svg id="tideHome" viewBox="0 0 360 200"></svg></div>
+       <div class="tide-hint">↔ اسحب على الرسم تشوف منسوب الماي بأي ساعة</div>
+       <div class="chart-foot">
+         <div><small><span style="color:var(--high)">▲</span> السجي القادم</small><b id="footSaji">10:15 ص <em>· 7.8 قدم</em></b></div>
+         <div><small><span style="color:var(--low)">▼</span> الثبر القادم</small><b id="footThabr">4:55 م <em>· 1.1 قدم</em></b></div>
+         <div><small>⏸ وقفة الماي</small><b id="footWaqfa">~10:15 ص <em>· عند السجي</em></b></div>
+       </div>
+     </div>
+
+     <!-- wind -->
+     <div class="sec-title rise" style="animation-delay:.3s"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11a3 3 0 100-6"/><path d="M3 13h15a3 3 0 110 6"/><path d="M3 18h6"/></svg> الرياح (الهوا) خلال 24 ساعة</h2></div>
+     <div class="wind-card rise" style="animation-delay:.34s">
+       <div class="wind-legend">
+         <div class="wleg"><i style="background:var(--good)"></i>خفيف<em>0–10</em></div>
+         <div class="wleg"><i style="background:#FBBF24"></i>معتدل<em>10–20</em></div>
+         <div class="wleg"><i style="background:var(--warn)"></i>نشط<em>20–30</em></div>
+         <div class="wleg"><i style="background:var(--danger)"></i>قوي<em>+30</em></div>
+       </div>
+       <div class="wind-scroll" id="windHome"></div>
+       <div style="text-align:center;font-size:9.5px;color:var(--muted);margin-top:6px">السهم يوضّح وجهة هبوب الهوا · الاسم يوضّح الجهة اللي يجي منها</div>
+     </div>
+
+     <div class="note rise" style="animation-delay:.44s">
+       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+       <p>نوخذة يرشد ولا يقرّر عنك. الصيد فرصة مو وعد — والقرار النهائي عليك حسب طرادك وخبرتك.</p>
+     </div>
+     <div id="liveNote" style="font-size:10px;color:var(--muted);text-align:center;margin-top:12px;line-height:1.7">— جاري جلب البيانات الحيّة...</div>
+   </section>
+
+   <!-- ===================== البحر ===================== -->
+   <section id="sea" class="screen">
+     <div class="pagelead rise" style="animation-delay:.04s"><h1>البحر — معطيات اليوم</h1><p>الأرقام الخام لمن يبي يقرأ بنفسه · كبر · الجمعة 19 يونيو</p></div>
+     <div class="sec-title rise" style="animation-delay:.1s"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> الأسبوع · السجي والثبر</h2><span class="meta">اسحب للجوانب</span></div>
+     <div class="week-slider rise" style="animation-delay:.12s" id="weekSlider"></div>
+     <div class="data-grid rise" style="animation-delay:.18s" id="seaGrid"></div>
+     <div class="note rise" style="animation-delay:.3s">
+       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a6 6 0 000 12 6 6 0 010-12z"/></svg>
+       <p><b style="color:var(--gold)">وقفة الماي:</b> لحظة هدوء نسبي في حركة الماي حول السجي أو الثبر. ميّز بين <b style="color:var(--teal-700)">الهوا</b> (الرياح) و<b style="color:var(--teal-700)">جرة المايه</b> (التيار اللي يأثّر على الخيط والطعم).</p>
+     </div>
+   </section>
+
+   <!-- ===================== المستشار (شات) ===================== -->
+   <section id="advisor" class="screen">
+     <div class="pagelead rise" style="animation-delay:.04s"><h1>المستشار</h1><p>اسأل نوخذة عن البحر، السجي والثبر، الرياح، الطعم...</p></div>
+     <div class="chat" id="chatBox"></div>
+     <div class="chat-sugg" id="chatSugg"></div>
+     <div class="chat-input">
+       <input id="chatField" type="text" placeholder="اكتب سؤالك هني...">
+       <button id="chatSend" aria-label="إرسال"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button>
+     </div>
+   </section>
+
+   <!-- ===================== السوق ===================== -->
+   <section id="store" class="screen">
+     <div class="store-head rise" style="animation-delay:.04s">
+       <div class="pagelead"><h1>السوق</h1><p>كل اللي تحتاجه لنزلة البحر</p></div>
+       <div class="cartbtn" id="cartBtn"><span class="cbadge" id="cartBadge">0</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 002 1.6h9.7a2 2 0 002-1.6L23 6H6"/></svg></div>
+     </div>
+     <div class="cats rise" id="storeCats" style="animation-delay:.1s">
+       <div class="cat on" data-cat="boats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14l9-3 9 3-2.5 6H5.5L3 14z"/><path d="M12 11V4l6 4"/></svg>طراريد</div>
+       <div class="cat" data-cat="bait"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v6a4 4 0 008 0"/><path d="M13 9c4 0 6 3 6 6a3 3 0 11-6 0"/><circle cx="5" cy="3" r="1"/></svg>طعم</div>
+       <div class="cat" data-cat="fish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c3-5 9-6 13-6 4 0 5 6 5 6s-1 6-5 6c-4 0-10-1-13-6z"/><path d="M3 12L1 9m2 3l-2 3"/><circle cx="16" cy="10" r="1" fill="currentColor"/></svg>سمك</div>
+     </div>
+     <div class="prod-grid rise" id="prodGrid" style="animation-delay:.16s"></div>
+   </section>
+
+   <!-- ===================== بروفايل ===================== -->
+   <section id="profile" class="screen">
+     <div class="prof-card rise" style="animation-delay:.04s">
+       <div class="prof-glow"></div>
+       <div class="prof-top">
+         <div class="avatar">ف</div>
+         <div>
+           <h2>النوخذة فهد</h2>
+           <div class="role">حدّاق محترف · عضو منذ 2023</div>
+         </div>
+       </div>
+       <div class="prof-boat">
+         <div class="pb2"><span>الطراد</span><b>فايبر 24 قدم</b></div>
+         <div class="pb2"><span>المحرك</span><b>ياماها 200</b></div>
+         <div class="pb2"><span>المنطقة</span><b>كبر</b></div>
+       </div>
+     </div>
+
+     <div class="sec-title rise" style="animation-delay:.1s"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0116 0z"/><circle cx="12" cy="10" r="3"/></svg> أماكني المفضلة</h2></div>
+     <div class="spots rise" style="animation-delay:.14s">
+       <div class="spot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0116 0z"/></svg> كبر</div>
+       <div class="spot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0116 0z"/></svg> قاروه</div>
+       <div class="spot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0116 0z"/></svg> أم المرادم</div>
+       <div class="spot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0116 0z"/></svg> الخيران</div>
+     </div>
+
+     <div class="sec-title rise" style="animation-delay:.2s"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-2.7 1.1V21a2 2 0 11-4 0v-.1A1.6 1.6 0 005 19.4l-.1.1a2 2 0 11-2.8-2.8l.1-.1A1.6 1.6 0 002.6 14H2.5a2 2 0 110-4h.1A1.6 1.6 0 004.6 7l-.1-.1A2 2 0 117.3 4l.1.1A1.6 1.6 0 0010 3.5V3a2 2 0 014 0v.1A1.6 1.6 0 0016.7 4l.1-.1A2 2 0 1119.6 7l-.1.1a1.6 1.6 0 00.9 2.7h.1a2 2 0 010 4h-.1a1.6 1.6 0 00-1 .9z"/></svg> الإعدادات</h2></div>
+     <div class="menu rise" style="animation-delay:.24s">
+       <div class="mitem"><div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg></div><div class="mtx"><b>التنبيهات</b><span>نبّهني قبل تغيّر حالة البحر</span></div><div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></div></div>
+       <div class="mitem"><div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></div><div class="mtx"><b>الوحدات</b><span>قدم · عقدة · مئوية</span></div><div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></div></div>
+       <div class="mitem"><div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg></div><div class="mtx"><b>طلباتي من السوق</b><span>2 طلبات سابقة</span></div><div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></div></div>
+       <div class="mitem"><div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></div><div class="mtx"><b>المساعدة والدعم</b><span>أسئلة شائعة وتواصل</span></div><div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></div></div>
+     </div>
+     <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:18px">نوخذة · الإصدار التجريبي 0.1</div>
+   </section>
+
+   <!-- ===================== الخرايط ===================== -->
+   <section id="maps" class="screen">
+     <div class="pagelead rise" style="animation-delay:.04s"><h1>الخرايط</h1><p>أماكن الصيد حول الكويت · اضغط أي مكان للتفاصيل</p></div>
+     <div class="map-card rise" style="animation-delay:.1s">
+       <div id="leafmap"></div>
+       <div class="map-legend"><span><i style="background:#C9883A"></i> منطقتك (كبر)</span><span><i style="background:#0E7C86"></i> مكان صيد</span></div>
+     </div>
+     <div class="sec-title rise" style="animation-delay:.16s"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0116 0z"/><circle cx="12" cy="10" r="3"/></svg> أفضل الأماكن</h2></div>
+     <div id="spotList"></div>
+   </section>
+
+  </div><!-- /screen-wrap -->
+
+  <!-- advisor sheet -->
+  <div class="backdrop" id="advBackdrop"></div>
+  <div class="sheet" id="advSheet">
+    <div class="grab"></div>
+    <h3><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg></span> المستشار البحري</h3>
+    <div class="adv-lead">المعطيات مبشّرة الصبح — الهوا معتدل والموج خفيف، والرؤية صافية. جرة المايه قوية اليوم، فانتبه إذا خيطك ما يصكّ القوع. بعد الظهر الهبّات تزيد، فإذا طرادك صغير خلّك منتبه ورجوعك بدري.</div>
+    <div class="adv-row">
+      <div class="ic" style="background:var(--high-soft);color:var(--high)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2"/></svg></div>
+      <div class="tx"><b>البحر هادئ الصبح</b><span>موج ~2.5 قدم وهوا 12–14 عقدة — طلعة مريحة نسبياً للصبح.</span></div>
+    </div>
+    <div class="adv-row">
+      <div class="ic" style="background:rgba(63,208,220,.14);color:var(--aqua-400)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7c3 0 3 3 6 3s3-3 6-3 3 3 6 3"/><path d="M3 14c3 0 3 3 6 3s3-3 6-3 3 3 6 3"/></svg></div>
+      <div class="tx"><b>جرة المايه قوية</b><span>التيار نشط بين الثبر والسجي. زِد ثقل رصاصتك عشان الخيط يصكّ القوع.</span></div>
+    </div>
+    <div class="adv-row">
+      <div class="ic" style="background:var(--low-soft);color:var(--low)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L2 20h20L12 3.5z"/><path d="M12 10v4M12 16.5h.01"/></svg></div>
+      <div class="tx"><b>انتبه بعد الظهر</b><span>الهبّات تقرب 28 عقدة العصر — البحر يتعب الطراريد الصغيرة، راقب التحديثات.</span></div>
+    </div>
+    <div class="note" style="margin-top:14px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+      <p>هذا شرح للمعطيات مو أمر. الصيد فرصة مو وعد، والقرار النهائي عليك.</p>
+    </div>
+  </div>
+
+  <!-- day detail -->
+  <div class="detail" id="dayDetail">
+    <div class="detail-head">
+      <div class="back" id="detailBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
+      <div><h2 id="detailTitle">—</h2><p id="detailSub">—</p></div>
+    </div>
+    <div class="detail-body" id="detailBody"></div>
+  </div>
+
+  <!-- TAB BAR -->
+  <nav class="tabbar">
+    <div class="tab on" data-screen="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg>اليوم</div>
+    <div class="tab" data-screen="sea"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6c2 0 2 2 4 2s2-2 4-2 2 2 4 2 2-2 4-2 2 2 4 2"/><path d="M2 12c2 0 2 2 4 2s2-2 4-2 2 2 4 2 2-2 4-2 2 2 4 2"/><path d="M2 18c2 0 2 2 4 2s2-2 4-2 2 2 4 2 2-2 4-2 2 2 4 2"/></svg>البحر</div>
+    <div class="tab" data-screen="maps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 8 3 16 6 23 3 23 18 16 21 8 18 1 21 1 6"/><path d="M8 3v15M16 6v15"/></svg>الخرايط</div>
+    <div class="tab" data-screen="store"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 01-8 0"/></svg>السوق</div>
+    <div class="tab" data-screen="advisor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H8l-5 4V5a2 2 0 012-2h14a2 2 0 012 2z"/><path d="M8 9h8M8 13h5"/></svg>المستشار</div>
+  </nav>
+
+ </div><!-- /screen-frame -->
+</div><!-- /device -->
+
+<script>
+"use strict";
+
+/* =================================================================
+   1) أدوات مساعدة
+   ================================================================= */
+function hToTime(h){
+  h=((h%24)+24)%24;
+  let hr=Math.floor(h), mn=Math.round((h-hr)*60);
+  if(mn===60){hr=(hr+1)%24;mn=0;}
+  const ap = hr<12 ? 'ص' : 'م';
+  let h12=hr%12; if(h12===0) h12=12;
+  return h12+':'+String(mn).padStart(2,'0')+' '+ap;
+}
+function hShort(h){ h=((Math.round(h)%24)+24)%24; const ap=h<12?'ص':'م'; let h12=h%12; if(h12===0)h12=12; return h12+' '+ap; }
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+function jarraColor(j){
+  if(j==='قوية') return 'var(--high)';
+  if(j==='متوسطة') return 'var(--aqua-400)';
+  if(j==='خفيفة') return 'var(--gold)';
+  return 'var(--muted)'; /* المايه لاغية */
+}
+function windBand(spd){
+  if(spd<10) return {c:'var(--good)', n:'خفيف'};
+  if(spd<20) return {c:'#FBBF24', n:'معتدل'};
+  if(spd<30) return {c:'var(--warn)', n:'نشط'};
+  return {c:'var(--danger)', n:'قوي'};
+}
+
+/* =================================================================
+   2) بيانات تجريبية (Mock) — قابلة للتغيير بسهولة
+   ================================================================= */
+let TODAY_EXTREMA = [
+  {h:-1.25, v:8.0, show:false},
+  {h:4.667, v:0.7, show:true, type:'low'},   /* الثبر 4:40 ص */
+  {h:10.25, v:7.8, show:true, type:'high'},  /* السجي 10:15 ص */
+  {h:16.917,v:1.1, show:true, type:'low'},   /* الثبر 4:55 م */
+  {h:22.75, v:8.0, show:true, type:'high'},  /* السجي 10:45 م */
+  {h:28.6,  v:0.9, show:false}
+];
+let NOW_H = 6.5;
+let TIDE_YMAX = 8.6;   /* feet — recomputed from live data */
+let LIVE_WEEK = null;  /* [{high:{h,v},low:{h,v}}] x7 from live tide */
+let LIVE_CUR = null;   /* live current conditions */
+let CHART_EX = null;   /* tide extrema for the next-24h rolling window (h = hours from now) */
+let WIN_START = 0;     /* absolute hour-of-day at window h=0 */
+let WIN_NOW = 0;       /* "now" position within the window (hours from window start) */
+
+let TODAY_WIND = [
+  {t:'3 ص', dir:'شمالي غربي', deg:315, spd:12, gust:18},
+  {t:'6 ص', dir:'شمالي غربي', deg:315, spd:14, gust:20},
+  {t:'9 ص', dir:'شمالي',      deg:0,   spd:16, gust:22},
+  {t:'12 ظ',dir:'شمالي',      deg:0,   spd:18, gust:25},
+  {t:'3 م', dir:'شمالي شرقي', deg:45,  spd:20, gust:28},
+  {t:'6 م', dir:'شمالي شرقي', deg:45,  spd:16, gust:22},
+  {t:'9 م', dir:'شمالي غربي', deg:315, spd:12, gust:18},
+  {t:'12 ص',dir:'شمالي غربي', deg:315, spd:10, gust:15}
+];
+let NOW_WIND_IDX = 1;
+
+const DAYS = [
+  {dow:'الجمعة',  dnum:'19', mon:'يونيو', moon:'حمل',  jarra:'قوية',        amp:1.00, wdir:'شمالي غربي', deg:315, wspd:14, gust:20, wave:2.5, vis:10, temp:38, sea:30, conf:88},
+  {dow:'السبت',   dnum:'20', mon:'يونيو', moon:'حمل',  jarra:'قوية',        amp:0.97, wdir:'شمالي غربي', deg:315, wspd:15, gust:21, wave:2.8, vis:10, temp:39, sea:30, conf:85},
+  {dow:'الأحد',   dnum:'21', mon:'يونيو', moon:'فساد', jarra:'متوسطة',      amp:0.78, wdir:'شمالي شرقي', deg:45,  wspd:20, gust:27, wave:3.6, vis:8,  temp:41, sea:31, conf:80},
+  {dow:'الاثنين', dnum:'22', mon:'يونيو', moon:'فساد', jarra:'خفيفة',       amp:0.62, wdir:'شمالي غربي', deg:315, wspd:26, gust:33, wave:5.2, vis:7,  temp:40, sea:31, conf:74},
+  {dow:'الثلاثاء',dnum:'23', mon:'يونيو', moon:'فساد', jarra:'المايه لاغية',amp:0.50, wdir:'شمالي شرقي', deg:45,  wspd:18, gust:24, wave:3.0, vis:8,  temp:42, sea:32, conf:78},
+  {dow:'الأربعاء',dnum:'24', mon:'يونيو', moon:'حمل',  jarra:'متوسطة',      amp:0.82, wdir:'شمالي غربي', deg:315, wspd:13, gust:18, wave:1.6, vis:11, temp:39, sea:31, conf:84},
+  {dow:'الخميس',  dnum:'25', mon:'يونيو', moon:'حمل',  jarra:'قوية',        amp:0.97, wdir:'شمالي غربي', deg:315, wspd:11, gust:16, wave:1.3, vis:12, temp:38, sea:30, conf:86}
+];
+const TIDE_MEAN = 4.35;
+
+function dayExtrema(i){
+  const shift=i*0.8, amp=DAYS[i].amp;
+  return TODAY_EXTREMA.map(e=>({
+    h:e.h+shift,
+    v:TIDE_MEAN+(e.v-TIDE_MEAN)*amp,
+    show:e.show, type:e.type
+  }));
+}
+function dayWind(i){
+  if(i===0) return TODAY_WIND;
+  const d=DAYS[i], times=['3 ص','6 ص','9 ص','12 ظ','3 م','6 م','9 م','12 ص'], prof=[-3,-1,1,3,2,0,-2,-4];
+  return times.map((t,k)=>{
+    const spd=Math.max(5,Math.round(d.wspd+prof[k]));
+    return {t, dir:d.wdir, deg:d.deg, spd, gust:Math.round(spd*1.42)};
+  });
+}
+
+const LOCATIONS = [
+  {n:'كبر',        wdir:'شمالي غربي', wspd:14, wave:2.5, jarra:'قوية',   moon:'حمل',  fit:'مناسبة نسبياً',         dot:'var(--good)'},
+  {n:'أم المرادم', wdir:'شمالي',      wspd:17, wave:3.2, jarra:'قوية',   moon:'حمل',  fit:'تحتاج حذر — موج أعلى',  dot:'var(--warn)'},
+  {n:'فيلكا',      wdir:'شمالي غربي', wspd:12, wave:2.0, jarra:'متوسطة', moon:'حمل',  fit:'مناسبة نسبياً',         dot:'var(--good)'},
+  {n:'الخيران',    wdir:'شمالي شرقي', wspd:16, wave:2.8, jarra:'متوسطة', moon:'فساد', fit:'مناسبة نسبياً',         dot:'var(--good)'},
+  {n:'الشمال',     wdir:'شمالي غربي', wspd:20, wave:3.8, jarra:'خفيفة',  moon:'فساد', fit:'متعب للطراريد الصغيرة', dot:'var(--danger)'}
+];
+
+const LEARN = [
+  {t:'حمل', s:'حركة ماي أنشط', b:'عند أهل البحر في الكويت، <b>الحمل</b> فترة يكون فيها التفاؤل بالصيد أعلى غالباً بسبب حركة الماي. بس لا يعني الصيد مضمون — هو فرصة أفضل مو وعد.'},
+  {t:'فساد', s:'حركة ماي أهدأ', b:'<b>الفساد</b> مو معناه البحر سيّئ. غالباً يعني حركة ماي أخفّ وأهدأ من الحمل، وقد يكون مناسب للنزهة أو السباحة أو بعض طرق الصيد.'},
+  {t:'السجي', s:'أعلى المد', b:'<b>السجي</b> هو أعلى المد — لحظة وصول الماء لأعلى منسوب. تلقاه في رسم المد كنقطة قمة باللون الأخضر.'},
+  {t:'الثبر', s:'أخفض الجزر', b:'<b>الثبر</b> هو أخفض الجزر — أدنى منسوب للماء. تلقاه في الرسم كنقطة قاع باللون البرتقالي.'},
+  {t:'وقفة الماي', s:'هدوء حول السجي/الثبر', b:'<b>وقفة الماي</b> لحظة هدوء أو توقف نسبي في حركة الماي حول السجي أو الثبر. مهمة عند الحدّاقين لأن التيار يخفّ فيها.'},
+  {t:'جرة المايه', s:'حركة التيار بين السجي والثبر', b:'<b>جرة المايه</b> هي حركة الماي والتيار المرتبط بالمد والجزر، ومستوياتها: قوية، متوسطة، خفيفة، أو <b>المايه لاغية</b>. تأثّر على الخيط والقوع والطعم وطريقة الصيد.'},
+  {t:'المايه لاغية', s:'حركة ماي شبه واقفة', b:'<b>المايه لاغية</b> تعني حركة الماي ضعيفة جداً أو شبه واقفة. مو سيّئة دائماً — قد تكون مناسبة لبعض الطرق مثل الجق لأنها تسهّل التحكم بالطعم، لكن في الحداق التقليدي تقلّ الحركة.'},
+  {t:'الفرق بين الهوا وجرة المايه', s:'لا تخلط بينهم', b:'<b>الهوا</b> = الرياح، يأثّر على راحة الرحلة وسطح البحر والموج وأمان الطراد. <b>جرة المايه</b> = حركة التيار، تأثّر على الخيط والطعم وفرص النشاط. ممكن تكون الجرة قوية والهوا خفيف، أو العكس.'},
+  {t:'ليش الرياح مهمة؟', s:'راحة وأمان الطلعة', b:'الرياح تحدّد كم الطلعة مريحة وآمنة، وتأثّر على الموج وتعب الرجوع. الهبّات بالذات تتعب الطراريد الصغيرة لو زادت.'},
+  {t:'ليش الموج مهم؟', s:'راحة وأمان', b:'ارتفاع الموج يحدّد ثبات الطراد وراحة الموجودين. نعرضه بالقدم لأنه الأقرب لأهل البحر في الكويت.'},
+  {t:'ليش المحترف يقرأ الرسم بنفسه؟', s:'القرار للخبير', b:'المحترف يبي يشوف المعطيات الخام — جرة المايه، السجي، الثبر، الهبّات، تغيّر الرياح — ويقرّر بنفسه بدون ما أحد يقرّر عنه. عشان كذا تبويب الأيام يعرض بيانات بدون رأي.'}
+];
+
+/* =================================================================
+   3) رسم المد والجزر
+   ================================================================= */
+function buildTide(svg, extrema, nowH, onScrub, yMaxArg, winStart, xTicks){
+  const wS=winStart||0;
+  const W=360,H=200, pL=12,pR=26,pT=24,pB=30;
+  const plotW=W-pL-pR, plotH=H-pT-pB, xMax=24, yMax=yMaxArg||8.6, yBot=H-pB;
+  const X=h=>pL+(h/xMax)*plotW;
+  const Y=v=>pT+(1-(v-0)/(yMax-0))*plotH;
+
+  function tideV(h){
+    for(let i=0;i<extrema.length-1;i++){
+      if(h>=extrema[i].h && h<=extrema[i+1].h){
+        const t=(h-extrema[i].h)/(extrema[i+1].h-extrema[i].h);
+        return extrema[i].v+(extrema[i+1].v-extrema[i].v)*(1-Math.cos(t*Math.PI))/2;
+      }
+    }
+    return extrema[0].v;
+  }
+
+  let d='';
+  for(let h=0;h<=24.0001;h+=0.3){
+    const x=X(h), y=Y(clamp(tideV(h),0,yMax));
+    d += (d===''?'M':'L')+x.toFixed(1)+' '+y.toFixed(1)+' ';
+  }
+  const fill=d+'L '+X(24)+' '+yBot+' L '+X(0)+' '+yBot+' Z';
+
+  let grid='';
+  const gridVals=[]; for(let f=0; f<=yMax; f+=2) gridVals.push(f);
+  gridVals.forEach(f=>{
+    const y=Y(f);
+    grid+='<line x1="'+pL+'" y1="'+y+'" x2="'+(W-pR)+'" y2="'+y+'" stroke="rgba(14,42,51,.08)" stroke-width="1"/>';
+    grid+='<text x="'+(W-pR+4)+'" y="'+(y+3)+'" fill="#5E747C" font-size="9" text-anchor="start" font-family="Cairo">'+f+'</text>';
+  });
+  grid+='<text x="'+(W-pR+4)+'" y="'+(pT-10)+'" fill="#5E747C" font-size="8.5" text-anchor="start" font-family="Cairo">قدم</text>';
+  (xTicks||[[0,'12 ص'],[6,'6 ص'],[12,'12 ظ'],[18,'6 م'],[24,'12 ص']]).forEach(tk=>{
+    const x=X(tk[0]);
+    grid+='<line x1="'+x+'" y1="'+pT+'" x2="'+x+'" y2="'+yBot+'" stroke="rgba(14,42,51,.06)" stroke-width="1"/>';
+    grid+='<text x="'+x+'" y="'+(H-9)+'" fill="#5E747C" font-size="9" text-anchor="middle" font-family="Cairo">'+tk[1]+'</text>';
+  });
+
+  const nx=X(nowH);
+  const nowMark =
+    '<line x1="'+nx+'" y1="'+pT+'" x2="'+nx+'" y2="'+yBot+'" stroke="var(--gold)" stroke-width="1.4" stroke-dasharray="4 4" opacity=".7"/>'+
+    '<text x="'+nx+'" y="'+(pT-8)+'" fill="var(--gold)" font-size="9.5" font-weight="700" text-anchor="middle" font-family="Cairo">الآن</text>';
+
+  svg.innerHTML =
+    '<defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">'+
+      '<stop offset="0" stop-color="#19B6C4" stop-opacity=".42"/>'+
+      '<stop offset="1" stop-color="#19B6C4" stop-opacity="0"/>'+
+    '</linearGradient>'+
+    '<filter id="scglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'+
+    grid+
+    '<path d="'+fill+'" fill="url(#tg)" opacity="0" class="tideFill"/>'+
+    '<path d="'+d+'" fill="none" stroke="#0E97A5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="tideLine"/>'+
+    nowMark+
+    '<g class="scrub">'+
+      '<line class="scLine" y1="'+pT+'" y2="'+yBot+'" stroke="#0E97A5" stroke-width="1.2" stroke-dasharray="3 3" opacity=".55"/>'+
+      '<circle class="scDot" r="7" fill="#0E97A5" filter="url(#scglow)"/>'+
+      '<circle class="scDot2" r="3.4" fill="#FFFFFF"/>'+
+      '<g class="scBub"><rect x="-40" y="0" width="80" height="20" rx="6" fill="#0E2A33" stroke="rgba(14,124,134,.55)" stroke-width="1"/><text class="scTime" x="0" y="13.5" text-anchor="middle" fill="#EAF6F7" font-size="9.5" font-weight="700" font-family="Cairo">—</text></g>'+
+    '</g>';
+
+  const line=svg.querySelector('.tideLine');
+  const len=line.getTotalLength();
+  line.style.strokeDasharray=len; line.style.strokeDashoffset=len;
+  line.getBoundingClientRect();   /* commit the hidden state, then animate (or paint final if frames are frozen) */
+  line.style.transition='stroke-dashoffset 1.6s ease';
+  line.style.strokeDashoffset=0;
+  const f=svg.querySelector('.tideFill');
+  f.style.transition='opacity 1s ease .4s'; f.style.opacity=1;
+
+  /* ---- interactive scrubber ---- */
+  const Xinv=x=>clamp((x-pL)/plotW*xMax,0,xMax);
+  const scDot=svg.querySelector('.scDot'), scDot2=svg.querySelector('.scDot2'),
+        scLine=svg.querySelector('.scLine'), scBub=svg.querySelector('.scBub'), scTime=svg.querySelector('.scTime');
+  const bubW=80;
+  function place(h,isNow){
+    h=clamp(h,0,24);
+    const v=clamp(tideV(h),0,yMax), x=X(h), y=Y(v);
+    scDot.setAttribute('cx',x); scDot.setAttribute('cy',y);
+    scDot2.setAttribute('cx',x); scDot2.setAttribute('cy',y);
+    scLine.setAttribute('x1',x); scLine.setAttribute('x2',x);
+    const bx=clamp(x,pL+bubW/2,W-pR-bubW/2);
+    const by=(y<pT+34)?(y+12):(y-26);
+    scBub.setAttribute('transform','translate('+bx+','+by+')');
+    scTime.textContent=hToTime(wS+h)+' · '+v.toFixed(1)+' قدم';
+    const rising=tideV(Math.min(24,h+0.15))>v;
+    if(onScrub) onScrub({ft:v,h:h,rising:rising,isNow:!!isNow});
+  }
+  place(nowH,true);
+  svg.resetScrub=function(){place(nowH,true);};
+  function evX(e){const r=svg.getBoundingClientRect();const cx=(e.touches&&e.touches[0]?e.touches[0].clientX:e.clientX);return Xinv((cx-r.left)/r.width*W);}
+  let drag=false;
+  svg.addEventListener('pointerdown',function(e){drag=true;place(evX(e),false);});
+  svg.addEventListener('pointermove',function(e){if(drag)place(evX(e),false);});
+  svg.addEventListener('pointerup',function(){drag=false;});
+  svg.addEventListener('pointercancel',function(){drag=false;});
+}
+
+/* =================================================================
+   4) جدول الرياح 24 ساعة
+   ================================================================= */
+const ARROW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4"/><path d="M6 10l6-6 6 6"/></svg>';
+function buildWind(el, data, nowIdx){
+  el.innerHTML=data.map((w,i)=>{
+    const band=windBand(w.spd);
+    const travel=(w.deg+180)%360;
+    return '<div class="wcol'+(i===nowIdx?' now-col':'')+'">'+
+      '<div class="wt">'+w.t+'</div>'+
+      '<div class="warr" style="transform:rotate('+travel+'deg)">'+ARROW+'</div>'+
+      '<div class="wd">'+w.dir+'</div>'+
+      '<div class="ws num">'+w.spd+'<small> عقدة</small></div>'+
+      '<div class="wg">هبّات '+w.gust+'</div>'+
+      '<div class="wbar" style="background:'+band.c+'"></div>'+
+    '</div>';
+  }).join('');
+}
+
+/* =================================================================
+   5) شبكة بيانات البحر (خام)
+   ================================================================= */
+function seaTilesHTML(d, ex){
+  const vis=ex.filter(e=>e.show && e.h>=0 && e.h<=24);
+  const highs=vis.filter(e=>e.type==='high'), lows=vis.filter(e=>e.type==='low');
+  const saji = highs[0] ? {t:hToTime(highs[0].h), v:highs[0].v.toFixed(1)} : {t:'—', v:''};
+  const thabr= lows[0]  ? {t:hToTime(lows[0].h),  v:lows[0].v.toFixed(1)}  : {t:'—', v:''};
+  const waqfa= highs[0] ? '~'+hToTime(highs[0].h) : '—';
+  const waveM=(d.wave*0.3048).toFixed(2);
+  const I={
+    jarra:'<path d="M3 7c3 0 3 3 6 3s3-3 6-3 3 3 6 3M3 14c3 0 3 3 6 3s3-3 6-3 3 3 6 3"/>',
+    moon:'<circle cx="12" cy="12" r="9"/><path d="M12 3a6 6 0 000 12 6 6 0 010-12z"/>',
+    up:'<path d="M12 19V5M6 11l6-6 6 6"/>', down:'<path d="M12 5v14M6 13l6 6 6-6"/>', pause:'<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
+    wind:'<path d="M3 8h11a3 3 0 100-6M3 13h15a3 3 0 110 6M3 18h6"/>',
+    gust:'<path d="M3 8h9a3 3 0 100-6M3 14h13a3 3 0 110 6"/>',
+    wave:'<path d="M2 12c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2"/>',
+    eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="2.5"/>',
+    temp:'<path d="M14 14V5a2 2 0 10-4 0v9a4 4 0 104 0z"/>', clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+  };
+  function tile(icon,label,val,extra,wide){
+    return '<div class="dtile'+(wide?' wide':'')+'">'+
+      '<div class="dl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+icon+'</svg> '+label+'</div>'+
+      '<div class="dv">'+val+'</div>'+(extra?'<div class="dx">'+extra+'</div>':'')+'</div>';
+  }
+  const jcol=jarraColor(d.jarra);
+  return [
+    '<div class="dtile"><div class="dl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+I.jarra+'</svg> جرة المايه</div><div class="dv" style="color:'+jcol+'">'+d.jarra+'</div><div class="dx">فرق المدّ ≈ '+(LIVE_CUR?LIVE_CUR.range:'9.3')+' قدم</div></div>',
+    tile(I.moon,'حالة الماي', d.moon, d.moon==='حمل'?'حركة ماي أنشط — تفاؤل أعلى غالباً':'حركة ماي أهدأ — مو سيّئة'),
+    tile(I.up,'السجي القادم', saji.t, saji.v?('المنسوب '+saji.v+' قدم'):''),
+    tile(I.down,'الثبر القادم', thabr.t, thabr.v?('المنسوب '+thabr.v+' قدم'):''),
+    tile(I.pause,'وقفة الماي', waqfa, 'هدوء نسبي حول السجي'),
+    tile(I.wind,'اتجاه الرياح', d.wdir, 'الهوا قادم من هالجهة'),
+    tile(I.wind,'سرعة الرياح', d.wspd+'<small> عقدة</small>', windBand(d.wspd).n),
+    tile(I.gust,'الهبّات', d.gust+'<small> عقدة</small>', 'أعلى من السرعة الثابتة'),
+    tile(I.wave,'الموج', d.wave+'<small> قدم</small>', '('+waveM+' متر)'),
+    tile(I.eye,'الرؤية', d.vis+'<small> كم</small>', d.vis>=10?'صافية':'متوسطة'),
+    tile(I.temp,'الحرارة', d.temp+'<small>°م</small>', 'حرارة البحر '+d.sea+'°م'),
+    tile(I.clock,'مصدر البيانات', (LIVE_CUR?'حيّة':'تجريبية'), 'Open-Meteo · مرجع المد: موانئ الكويت')
+  ].join('');
+}
+
+/* =================================================================
+   6) بناء الشاشات
+   ================================================================= */
+function buildSea(){ buildWeek(); document.getElementById('seaGrid').innerHTML = seaTilesHTML(DAYS[0], TODAY_EXTREMA); }
+function buildWeek(){
+  const el=document.getElementById('weekSlider'); if(!el) return;
+  el.innerHTML=DAYS.map((d,i)=>{
+    const lw = LIVE_WEEK && LIVE_WEEK[i];
+    const ex=dayExtrema(i).filter(e=>e.show&&e.h>=0&&e.h<=24);
+    const high = lw ? lw.high : ex.find(e=>e.type==='high');
+    const low  = lw ? lw.low  : ex.find(e=>e.type==='low');
+    return '<div class="wk'+(i===0?' today':'')+'" data-day="'+i+'">'+
+      '<div class="wk-d">'+(i===0?'اليوم · ':'')+d.dow+'</div>'+
+      '<div class="wk-n num">'+d.dnum+'</div>'+
+      '<div class="wk-t"><span class="lab">السجي</span><span class="sj">'+(high?hToTime(high.h):'—')+'</span></div>'+
+      '<div class="wk-t"><span class="lab">الثبر</span><span class="th">'+(low?hToTime(low.h):'—')+'</span></div>'+
+    '</div>';
+  }).join('');
+  el.querySelectorAll('.wk').forEach(c=>c.addEventListener('click',()=>openDay(+c.dataset.day)));
+}
+
+/* ===== السوق ===== */
+/* صور حقيقية من ويكيميديا كومنز (Special:FilePath ثابت) + بديل LoremFlickr لو فشلت */
+const WM=function(h,f){return 'https://upload.wikimedia.org/wikipedia/commons/thumb/'+h+'/'+f+'/500px-'+f;};
+const FL=function(kw,n){return 'https://loremflickr.com/400/300/'+kw+'?lock='+n;};
+const PRODUCTS={
+  boats:[
+    {n:'طراد فايبر 24 قدم',m:'محرك 200 · جاهز للبحر',p:'8,500',u:'د.ك',tag:'مميّز',img:WM('9/9b','Boston_Whaler.jpg'),fb:FL('fishing,boat',11)},
+    {n:'لنش صيد 31 قدم',m:'مزدوج · مجلس + ثلاجة',p:'22,000',u:'د.ك',tag:'فاخر',img:WM('9/96','Fishing_boat.jpg'),fb:FL('fishing,boat',12)},
+    {n:'جالبوت تراثي',m:'خشب · مرمم بالكامل',p:'15,000',u:'د.ك',tag:'تراث',img:WM('4/48','Dhow.jpg'),fb:FL('dhow,boat',13)},
+    {n:'طراد سبيد 19 قدم',m:'خفيف وسريع · للحداق',p:'5,200',u:'د.ك',tag:'',img:WM('1/1a','Speedboat.jpg'),fb:FL('speedboat,sea',14)}
+  ],
+  bait:[
+    {n:'ربيان طازج',m:'مبرّد · صيد اليوم',p:'2.500',u:'د.ك/كيلو',tag:'طازج',img:WM('9/98','Penaeus_monodon.jpg'),fb:FL('shrimp,prawn',21)},
+    {n:'ميد مقطّع',m:'للهامور والشعري',p:'1.750',u:'د.ك/كيلو',tag:'',img:WM('6/64','Mugil_cephalus.jpg'),fb:FL('mullet,fish',22)},
+    {n:'سردين مجمّد',m:'كرتون 1 كيلو',p:'1.250',u:'د.ك',tag:'',img:WM('c/c8','Sardina_pilchardus.jpg'),fb:FL('sardine,fish',23)},
+    {n:'دودة بحر',m:'حيّة · للبياح',p:'3.000',u:'د.ك/علبة',tag:'حصري',img:WM('7/77','Arenicola_marina.jpg'),fb:FL('worm,bait',24)}
+  ],
+  fish:[
+    {n:'زبيدي',m:'فضي · طازج اليوم',p:'8.500',u:'د.ك/كيلو',tag:'الأفضل',img:WM('9/94','Pampus_argenteus.jpg'),fb:FL('pomfret,fish',31)},
+    {n:'هامور',m:'صيد محلي · كبير',p:'6.500',u:'د.ك/كيلو',tag:'',img:WM('c/c3','Epinephelus_tauvina.jpg'),fb:FL('grouper,fish',32)},
+    {n:'شعري',m:'طازج · للمشاوي',p:'4.500',u:'د.ك/كيلو',tag:'',img:WM('7/73','Lethrinus_nebulosus.jpg'),fb:FL('emperor,fish',33)},
+    {n:'چنعد (كنعد)',m:'شرائح · صيد اليوم',p:'5.000',u:'د.ك/كيلو',tag:'طازج',img:WM('e/ee','Scomberomorus_commerson.jpg'),fb:FL('mackerel,fish',34)}
+  ]
+};
+let cart=0;
+function buildStore(cat){
+  const g=document.getElementById('prodGrid'); if(!g) return;
+  g.innerHTML=PRODUCTS[cat].map((p,i)=>(
+    '<div class="prod rise" style="animation-delay:'+(i*0.05)+'s">'+
+      '<div class="thumb">'+(p.tag?'<span class="tag">'+p.tag+'</span>':'')+'<img src="'+p.img+'" alt="'+p.n+'" onerror="this.onerror=null;this.src=\''+p.fb+'\'">'+'</div>'+
+      '<div class="pbody"><div class="pn">'+p.n+'</div><div class="pm">'+p.m+'</div>'+
+        '<div class="pr"><div class="price">'+p.p+' <em>'+p.u+'</em></div>'+
+        '<button class="addb" aria-label="أضف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button></div>'+
+      '</div>'+
+    '</div>'
+  )).join('');
+  g.querySelectorAll('.addb').forEach(b=>b.addEventListener('click',()=>{
+    cart++; const bd=document.getElementById('cartBadge'); bd.textContent=cart;
+    bd.animate([{transform:'scale(1)'},{transform:'scale(1.4)'},{transform:'scale(1)'}],{duration:300});
+  }));
+}
+document.querySelectorAll('#storeCats .cat').forEach(c=>c.addEventListener('click',()=>{
+  document.querySelectorAll('#storeCats .cat').forEach(x=>x.classList.remove('on'));
+  c.classList.add('on'); buildStore(c.dataset.cat);
+}));
+
+/* ===== المستشار (شات) ===== */
+const CHAT_QA=[
+  {k:['نزل','انزل','أنزل','مناسب','طلعة','بحر اليوم','زين','اطلع'], a:'الصبح مناسب 👍 — الهوا معتدل 12–14 عقدة، الموج ~2.5 قدم، والرؤية صافية. بعد الظهر الهبّات تزيد، فإذا طرادك صغير رجوعك بدري أحسن.'},
+  {k:['سجي','مد','عالي','يطلع'], a:'السجي القادم اليوم 10:15 ص بمنسوب 7.8 قدم 🌊 — ووقفة الماي تكون حواليه.'},
+  {k:['ثبر','جزر','واطي','ينحسر'], a:'الثبر القادم 4:55 م بمنسوب 1.1 قدم.'},
+  {k:['جر','تيار','مايه','قوع'], a:'جرة المايه اليوم قوية — زِد ثقل الرصاصة عشان الخيط يصكّ القوع.'},
+  {k:['ريح','رياح','هوا','هبه','هبّ','هبات'], a:'الرياح شمالية غربية (بارح) 14 عقدة مع هبّات تصل 20. تهدأ الصبح وتنشط العصر.'},
+  {k:['طعم','يطعم'], a:'للهامور والشعري: ميد مقطّع أو ربيان. للبياح: دودة بحر. كلها بتبويب السوق 🛒'},
+  {k:['سمك','زبيدي','هامور','شعري','چنعد','كنعد'], a:'صيد اليوم بكبر: متوقع هامور وشعري قرب القيعان الصخرية، خصوصاً مع جرة المايه القوية.'},
+  {k:['وين','مكان','منطقة','كبر','قاروه','مرادم'], a:'كبر مناسبة اليوم (موج ~2.5 قدم). أم المرادم موجها أعلى شوي فانتبه إذا طرادك صغير.'},
+  {k:['شكر','مشكور','يعطيك','تسلم'], a:'الله يعافيك 🙏 — صيد موفّق وردّة سالمة.'}
+];
+function botReply(q){
+  for(const it of CHAT_QA){ if(it.k.some(k=>q.indexOf(k)>=0)) return it.a; }
+  return 'أنا مرشد مو عرّاف 🙂 أقدر أفيدك بحالة البحر، السجي والثبر، جرة المايه، الرياح، والطعم. جرّب: «البحر مناسب اليوم؟» أو «متى السجي؟»';
+}
+function chatAdd(text,who){
+  const box=document.getElementById('chatBox');
+  const d=document.createElement('div'); d.className='msg '+who; d.textContent=text;
+  box.appendChild(d); box.scrollTop=box.scrollHeight;
+}
+function chatSend(q){ q=(q||'').trim(); if(!q) return; chatAdd(q,'me'); setTimeout(()=>chatAdd(botReply(q),'bot'),350); }
+function buildAdvisor(){
+  const box=document.getElementById('chatBox'); box.innerHTML='';
+  chatAdd('هلا والله 👋 أنا نوخذة، مرشدك للبحر. اسألني عن حالة البحر، السجي والثبر، جرة المايه، الرياح، أو الطعم.','bot');
+  const sg=document.getElementById('chatSugg');
+  sg.innerHTML=['البحر مناسب اليوم؟','متى السجي والثبر؟','كيف جرة المايه؟','وش أحسن طعم؟','حالة الرياح؟'].map(s=>'<button class="sugg">'+s+'</button>').join('');
+  sg.querySelectorAll('.sugg').forEach(b=>b.addEventListener('click',()=>chatSend(b.textContent)));
+  const fld=document.getElementById('chatField'), snd=document.getElementById('chatSend');
+  snd.onclick=()=>{ chatSend(fld.value); fld.value=''; };
+  fld.onkeydown=(e)=>{ if(e.key==='Enter'){ chatSend(fld.value); fld.value=''; } };
+}
+
+/* ===== الخرايط ===== */
+const SPOTS=[
+  {id:'kabbar', n:'كبر',       lat:29.072, lon:48.493, depth:'14 م', ground:'شعاب مرجانية', best:'هامور · نقرور', dist:'منطقتك', home:true},
+  {id:'khairan',n:'الخيران',   lat:28.669, lon:48.369, depth:'8 م',  ground:'قاع رملي صخري', best:'زبيدي · شعري', dist:'35 كم'},
+  {id:'maradim',n:'أم المرادم',lat:28.679, lon:48.651, depth:'16 م', ground:'مرجاني رملي',  best:'هامور · زبيدي', dist:'25 كم'},
+  {id:'qaru',   n:'قاروه',     lat:28.817, lon:48.776, depth:'20 م', ground:'صخري عميق',    best:'چنعد · شعري',  dist:'45 كم'},
+  {id:'awha',   n:'العوهة',    lat:29.377, lon:48.440, depth:'10 م', ground:'قاع رملي',     best:'ميد · بياح',   dist:'60 كم'}
+];
+let mapObj=null; const mapMarkers={};
+function selectSpot(id, fromMarker){
+  document.querySelectorAll('.spot-card').forEach(c=>c.classList.toggle('sel',c.dataset.spot===id));
+  Object.keys(mapMarkers).forEach(k=>{ const mk=mapMarkers[k]; if(mk.setStyle) mk.setStyle({radius:k===id?11:(k==='kabbar'?9:7), weight:k===id?3:2}); });
+  if(mapObj && mapMarkers[id]) mapObj.panTo(mapMarkers[id].getLatLng(),{animate:true});
+  const card=document.querySelector('.spot-card[data-spot="'+id+'"]');
+  if(card && !fromMarker) card.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function buildMaps(){
+  document.getElementById('spotList').innerHTML=SPOTS.map((s,i)=>(
+    '<div class="spot-card rise'+(s.home?' sel':'')+'" data-spot="'+s.id+'" style="animation-delay:'+(0.2+i*0.05)+'s">'+
+      '<div class="sc-ic">'+(i+1)+'</div>'+
+      '<div class="sc-b"><h4>'+s.n+(s.home?' <span style="font-size:10px;font-weight:600;color:#8a5a1e;background:var(--low-soft);padding:2px 8px;border-radius:10px">منطقتك</span>':'')+'</h4>'+
+        '<div class="sc-tags"><span>العمق '+s.depth+'</span><span>'+s.ground+'</span></div>'+
+        '<div class="sc-best">أفضل صيد: '+s.best+'</div></div>'+
+      '<div class="sc-dist">'+s.dist+'</div>'+
+    '</div>'
+  )).join('');
+  document.querySelectorAll('.spot-card').forEach(c=>c.addEventListener('click',()=>selectSpot(c.dataset.spot)));
+  if(!mapObj && window.L){
+    mapObj=L.map('leafmap',{zoomControl:true,attributionControl:true,scrollWheelZoom:false}).setView([28.95,48.30],9);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(mapObj);
+    SPOTS.forEach(s=>{
+      const mk=L.circleMarker([s.lat,s.lon],{radius:s.home?9:7,color:'#fff',weight:2,fillColor:s.home?'#C9883A':'#0E7C86',fillOpacity:1}).addTo(mapObj);
+      mk.bindTooltip(s.n,{permanent:true,direction:'top',offset:[0,-4],className:'mtip'+(s.home?' home':'')});
+      mk.on('click',()=>selectSpot(s.id,true));
+      mapMarkers[s.id]=mk;
+    });
+  }
+  setTimeout(function(){ if(mapObj) mapObj.invalidateSize(); },120);
+}
+
+/* (قسم تعلّم أُزيل — استُبدل ببروفايل ثابت) */
+
+/* =================================================================
+   7) تفاصيل اليوم (للمحترف — بدون مستشار)
+   ================================================================= */
+function openDay(i){
+  const d=DAYS[i], ex=dayExtrema(i), nowH = i===0?NOW_H:9;
+  document.getElementById('detailTitle').textContent=d.dow+' '+d.dnum+' '+d.mon;
+  document.getElementById('detailSub').textContent='كبر · بيانات تفصيلية — اقرأ وقرّر بنفسك';
+  const body=document.getElementById('detailBody');
+  body.innerHTML=
+    '<div class="sec-title"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6c2 0 2 2 4 2s2-2 4-2 2 2 4 2 2-2 4-2 2 2 4 2"/><path d="M2 12c2 0 2 2 4 2s2-2 4-2 2 2 4 2 2-2 4-2 2 2 4 2"/></svg> حركة المد والجزر</h2></div>'+
+    '<div class="chart-card">'+
+      '<div class="tide-svg-wrap" style="padding-top:10px"><svg class="detailTide" viewBox="0 0 360 200"></svg></div>'+
+      '<div class="tide-hint">↔ اسحب على الرسم لمعرفة المنسوب بأي ساعة</div>'+
+    '</div>'+
+    '<div class="sec-title"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11a3 3 0 100-6M3 13h15a3 3 0 110 6M3 18h6"/></svg> الرياح خلال 24 ساعة</h2></div>'+
+    '<div class="wind-card">'+
+      '<div class="wind-legend"><div class="wleg"><i style="background:var(--good)"></i>خفيف<em>0–10</em></div><div class="wleg"><i style="background:#FBBF24"></i>معتدل<em>10–20</em></div><div class="wleg"><i style="background:var(--warn)"></i>نشط<em>20–30</em></div><div class="wleg"><i style="background:var(--danger)"></i>قوي<em>+30</em></div></div>'+
+      '<div class="wind-scroll detailWind"></div>'+
+    '</div>'+
+    '<div class="sec-title"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg> البيانات التفصيلية</h2></div>'+
+    '<div class="data-grid">'+seaTilesHTML(d,ex)+'</div>';
+  buildTide(body.querySelector('.detailTide'), ex, nowH);
+  buildWind(body.querySelector('.detailWind'), dayWind(i), i===0?NOW_WIND_IDX:-1);
+  document.getElementById('dayDetail').classList.add('show');
+}
+document.getElementById('detailBack').addEventListener('click',()=>document.getElementById('dayDetail').classList.remove('show'));
+
+/* =================================================================
+   8) المستشار (Sheet) + أزرار الهيدر
+   ================================================================= */
+function openAdv(){document.getElementById('advBackdrop').classList.add('show');document.getElementById('advSheet').classList.add('show');}
+function closeAdv(){document.getElementById('advBackdrop').classList.remove('show');document.getElementById('advSheet').classList.remove('show');}
+document.getElementById('advisorCard').addEventListener('click',function(){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  var pb=document.getElementById('profBtn'); if(pb) pb.classList.remove('on');
+  var tab=document.querySelector('.tab[data-screen="advisor"]'); if(tab) tab.classList.add('on');
+  showScreen('advisor');
+});
+document.getElementById('advBackdrop').addEventListener('click',closeAdv);
+
+/* =================================================================
+   9) التنقّل بين التبويبات
+   ================================================================= */
+const built={sea:false,advisor:false,store:false,maps:false};
+function reanimate(scr){scr.querySelectorAll('.rise').forEach(el=>{el.style.animationName='none';void el.offsetWidth;el.style.animationName='';});}
+function showScreen(id){
+  closeAdv();
+  var dd=document.getElementById('dayDetail'); if(dd) dd.classList.remove('show');
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
+  const scr=document.getElementById(id); if(!scr) return; scr.scrollTop=0;
+  if(id==='sea'&&!built.sea){buildSea();built.sea=true;}
+  if(id==='advisor'&&!built.advisor){buildAdvisor();built.advisor=true;}
+  if(id==='store'&&!built.store){buildStore('boats');built.store=true;}
+  if(id==='maps'&&!built.maps){buildMaps();built.maps=true;}
+  reanimate(scr);
+}
+const profBtn=document.getElementById('profBtn');
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  if(profBtn) profBtn.classList.remove('on');
+  t.classList.add('on');
+  showScreen(t.dataset.screen);
+}));
+if(profBtn) profBtn.addEventListener('click',()=>{ document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on')); profBtn.classList.add('on'); showScreen('profile'); });
+
+/* =================================================================
+   10) تشغيل الصفحة الرئيسية
+   ================================================================= */
+function homeScrub(s){
+  const lv=document.getElementById('tideLevel'), tl=document.getElementById('tideTimeLabel'),
+        st=document.getElementById('tideState'), rs=document.getElementById('tideReset');
+  lv.textContent=s.ft.toFixed(1)+' قدم';
+  if(s.isNow){ tl.textContent='منسوب الماء الآن'; rs.hidden=true; }
+  else{ tl.textContent='منسوب الماء عند '+hToTime((WIN_START||0)+s.h); rs.hidden=false; }
+  if(s.rising){ st.className='tide-state'; st.innerHTML='<span>↑</span> الماء طالع نحو السجي'; }
+  else{ st.className='tide-state down'; st.innerHTML='<span>↓</span> الماء نازل نحو الثبر'; }
+}
+function setGauge(score){
+  const arc=document.getElementById('gaugeArc'), el=document.getElementById('gaugeNum'); if(!arc||!el) return;
+  const C=2*Math.PI*46;
+  arc.setAttribute('stroke', score>=70?'#9DF7C6':score>=45?'#F4C257':'#FF8E7C');
+  arc.style.transition='stroke-dashoffset 1.2s cubic-bezier(.22,1,.36,1)';
+  arc.style.strokeDashoffset=C*(1-score/100);   /* set directly so it shows even if rAF throttled */
+  const from=parseInt(el.textContent,10)||0;
+  el.textContent=score;   /* guaranteed final value (animation below is cosmetic) */
+  let st=null;
+  function step(ts){ if(st===null)st=ts; let p=Math.min((ts-st)/1100,1); p=1-Math.pow(1-p,3); el.textContent=Math.round(from+(score-from)*p); if(p<1)requestAnimationFrame(step); else el.textContent=score; }
+  requestAnimationFrame(step);
+}
+function renderHero(cur){
+  const score=clamp(Math.round(100 - Math.max(0,cur.windKn-8)*2.5 - cur.waveM*28 - Math.max(0,cur.gust-15)), 5, 98);
+  setGauge(score);
+  const v=document.getElementById('heroVerdict'), sub=document.getElementById('heroSub');
+  const seaWord = cur.waveM<0.4?'هادئ':cur.waveM<0.9?'متوسط':'مايج';
+  const verdict = score>=70?'مناسب للنزول':score>=45?'احذر — البحر متقلّب':'ما يُنصح بالنزول';
+  if(v) v.textContent=verdict;
+  if(sub) sub.textContent='البحر '+seaWord+' · رياح '+cur.windDir+' '+cur.windKn+' عقدة · موج '+cur.waveFt+' قدم';
+}
+function nextExtreme(arr,nowH,type){ let b=null; arr.forEach(e=>{ if(e.show&&e.type===type&&e.h>nowH){ if(!b||e.h<b.h) b=e; } }); return b; }
+function renderTideHome(){
+  const ex = CHART_EX || TODAY_EXTREMA;
+  const ws = WIN_START||0;
+  const nowPos = CHART_EX ? WIN_NOW : NOW_H;
+  const ticks=[0,6,12,18,24].map(function(h){ return [h, hShort(ws+h)]; });
+  buildTide(document.getElementById('tideHome'), ex, nowPos, homeScrub, TIDE_YMAX, ws, ticks);
+  let sa=nextExtreme(ex,nowPos,'high'), tb=nextExtreme(ex,nowPos,'low');
+  const fs=document.getElementById('footSaji'), ftb=document.getElementById('footThabr'), fw=document.getElementById('footWaqfa');
+  if(fs) fs.innerHTML = sa? (hToTime(ws+sa.h)+' <em>· '+sa.v.toFixed(1)+' قدم</em>') : '—';
+  if(ftb) ftb.innerHTML = tb? (hToTime(ws+tb.h)+' <em>· '+tb.v.toFixed(1)+' قدم</em>') : '—';
+  let nx=null,lbl=''; if(sa&&tb){ if(sa.h<tb.h){nx=sa;lbl='عند السجي';}else{nx=tb;lbl='عند الثبر';} } else { nx=sa||tb; lbl=sa?'عند السجي':'عند الثبر'; }
+  if(fw) fw.innerHTML = nx? ('~'+hToTime(ws+nx.h)+' <em>· '+lbl+'</em>') : '—';
+}
+
+/* ===== LIVE DATA — Open-Meteo (free · no key · CORS) ===== */
+const LOC={lat:29.072, lon:48.493};
+const M2FT=3.28084;
+const DOWS=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const MONS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function degToDir(d){ return ['شمالي','شمالي شرقي','شرقي','جنوبي شرقي','جنوبي','جنوبي غربي','غربي','شمالي غربي'][Math.round((((d%360)+360)%360)/45)%8]; }
+function pad2(n){ return (n<10?'0':'')+n; }
+function updateClock(sunriseTxt){
+  const d=new Date();
+  const sb=document.querySelector('.statusbar > span'); if(sb) sb.textContent=pad2(d.getHours())+':'+pad2(d.getMinutes());
+  const p=document.querySelector('#today .loc p'); if(p) p.textContent=DOWS[d.getDay()]+' '+d.getDate()+' '+MONS[d.getMonth()]+(sunriseTxt||'');
+}
+function updateMini(){
+  if(!LIVE_CUR) return; const D0=DAYS[0];
+  const mm=document.getElementById('miniMoon'), ms=document.getElementById('miniMoonSub'), mj=document.getElementById('miniJarra'), mjs=document.getElementById('miniJarraSub');
+  if(mm) mm.textContent=D0.moon;
+  if(ms) ms.textContent = D0.moon==='حمل'?'حركة ماي أنشط':'حركة ماي أهدأ';
+  if(mj){ mj.textContent=D0.jarra; mj.style.color=jarraColor(D0.jarra); }
+  if(mjs) mjs.textContent='فرق المدّ ≈ '+LIVE_CUR.range+' قدم';
+}
+function hodISO(s){ const t=s.indexOf('T'); return parseInt(s.slice(t+1,t+3),10)+parseInt(s.slice(t+4,t+6),10)/60; }
+function applyLive(marine,wind){
+  const th=marine.hourly.time, tvM=marine.hourly.sea_level_height_msl;
+  const ftRaw=tvM.map(v=>v*M2FT);
+  const datum=0.6-Math.min.apply(null,ftRaw);
+  const ft=ftRaw.map(v=>+(v+datum).toFixed(2));
+  TIDE_YMAX=Math.max(8.6, Math.ceil(Math.max.apply(null,ft)+0.6));
+  const ex=[];
+  for(let i=1;i<ft.length-1;i++){
+    if(ft[i]>=ft[i-1]&&ft[i]>ft[i+1]) ex.push({i:i,v:ft[i],type:'high'});
+    else if(ft[i]<=ft[i-1]&&ft[i]<ft[i+1]) ex.push({i:i,v:ft[i],type:'low'});
+  }
+  const tEx=[{h:0,v:ft[0],show:false}];
+  ex.forEach(e=>{ if(e.i>0&&e.i<24) tEx.push({h:hodISO(th[e.i]),v:e.v,show:true,type:e.type}); });
+  tEx.push({h:24,v:(ft[24]!=null?ft[24]:ft[ft.length-1]),show:false});
+  TODAY_EXTREMA=tEx;
+  /* next-24h rolling window for the home chart (h = hours from window start = current hour) */
+  const wStart=new Date().getHours();
+  const cEx=[{h:0,v:(ft[wStart]!=null?ft[wStart]:ft[0]),show:false}];
+  ex.forEach(e=>{ const hh=e.i-wStart; if(hh>0&&hh<24) cEx.push({h:hh,v:e.v,show:true,type:e.type}); });
+  cEx.push({h:24,v:(ft[wStart+24]!=null?ft[wStart+24]:ft[ft.length-1]),show:false});
+  CHART_EX=cEx; WIN_START=wStart; WIN_NOW=new Date().getMinutes()/60;
+  LIVE_WEEK=[];
+  for(let d=0;d<7;d++){ const de=ex.filter(e=>Math.floor(e.i/24)===d).map(e=>({h:hodISO(th[e.i]),v:e.v,type:e.type})); LIVE_WEEK.push({high:de.find(e=>e.type==='high'),low:de.find(e=>e.type==='low')}); }
+  const ws=wind.hourly.wind_speed_10m, wd=wind.hourly.wind_direction_10m, wg=wind.hourly.wind_gusts_10m;
+  const labs=['3 ص','6 ص','9 ص','12 ظ','3 م','6 م','9 م','12 ص'], idxs=[3,6,9,12,15,18,21,24];
+  TODAY_WIND=idxs.map((i,k)=>({t:labs[k],dir:degToDir(wd[i]),deg:wd[i],spd:Math.round(ws[i]),gust:Math.round(wg[i])}));
+  const nowHr=new Date().getHours(); let bi=0,bd=99; idxs.forEach((i,k)=>{const dd=Math.abs(i-nowHr); if(dd<bd){bd=dd;bi=k;}}); NOW_WIND_IDX=bi;
+  const dn=new Date(); NOW_H=dn.getHours()+dn.getMinutes()/60;
+  const waveM=marine.current.wave_height;
+  const cur={windKn:Math.round(wind.current.wind_speed_10m),gust:Math.round(wind.current.wind_gusts_10m),windDir:degToDir(wind.current.wind_direction_10m),windDeg:wind.current.wind_direction_10m,waveM:waveM,waveFt:+(waveM*M2FT).toFixed(1),airT:Math.round(wind.current.temperature_2m),seaT:Math.round(marine.current.sea_surface_temperature)};
+  const shown=tEx.filter(e=>e.show), his=shown.filter(e=>e.type==='high').map(e=>e.v), los=shown.filter(e=>e.type==='low').map(e=>e.v);
+  const hiV=his.length?Math.max.apply(null,his):Math.max.apply(null,ft.slice(0,25));
+  const loV=los.length?Math.min.apply(null,los):Math.min.apply(null,ft.slice(0,25));
+  cur.range=+(hiV-loV).toFixed(1); LIVE_CUR=cur;
+  const D0=DAYS[0]; D0.wdir=cur.windDir; D0.deg=cur.windDeg; D0.wspd=cur.windKn; D0.gust=cur.gust; D0.wave=cur.waveFt; D0.temp=cur.airT; D0.sea=cur.seaT;
+  D0.jarra=cur.range>=8?'قوية':cur.range>=5?'متوسطة':cur.range>=2.5?'خفيفة':'المايه لاغية';
+  D0.moon=cur.range>=7?'حمل':'فساد';
+  let srTxt=''; if(wind.daily&&wind.daily.sunrise&&wind.daily.sunrise[0]){ const sr=new Date(wind.daily.sunrise[0]); srTxt=' · الشروق '+hToTime(sr.getHours()+sr.getMinutes()/60); }
+  renderHero(cur); renderTideHome(); buildWind(document.getElementById('windHome'),TODAY_WIND,NOW_WIND_IDX);
+  updateMini(); updateClock(srTxt);
+  const tu=document.getElementById('tideUpd'); if(tu) tu.textContent='محدّث الآن';
+  if(built.sea) buildSea();
+}
+async function loadLive(){
+  const m='https://marine-api.open-meteo.com/v1/marine?latitude='+LOC.lat+'&longitude='+LOC.lon+'&current=wave_height,wave_direction,wave_period,sea_surface_temperature&hourly=sea_level_height_msl&timezone=auto&forecast_days=7';
+  const w='https://api.open-meteo.com/v1/forecast?latitude='+LOC.lat+'&longitude='+LOC.lon+'&current=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&daily=sunrise&wind_speed_unit=kn&timezone=auto&forecast_days=7';
+  const ln=document.getElementById('liveNote');
+  try{
+    const res=await Promise.all([fetch(m).then(r=>r.json()), fetch(w).then(r=>r.json())]);
+    applyLive(res[0],res[1]);
+    if(ln) ln.innerHTML='● بيانات حيّة الآن · المصدر: Open-Meteo (نموذج) — المرجع الرسمي للمد: <b style="color:var(--teal-700)">هيئة موانئ الكويت</b> · لا يُعتمد للملاحة';
+  }catch(e){
+    if(ln) ln.textContent='تعذّر جلب البيانات الحيّة — معروضة بيانات تجريبية (تأكد من الاتصال).';
+  }
+}
+
+/* ===== init ===== */
+updateClock();
+renderTideHome();
+document.getElementById('tideReset').addEventListener('click',()=>document.getElementById('tideHome').resetScrub());
+buildWind(document.getElementById('windHome'), TODAY_WIND, NOW_WIND_IDX);
+setGauge(78);
+loadLive();
+</script>
+</body>
+</html>
